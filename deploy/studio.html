@@ -49,11 +49,15 @@ button.go[disabled]{opacity:.5;cursor:default}
 .msg{font-family:var(--mono);font-size:12px}
 .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)}
 .hint{font-size:12.5px;color:var(--mute);margin-top:8px}
+.drop.over{border-color:var(--accent2)}
 .drop{border:1px dashed var(--line);border-radius:8px;padding:18px;text-align:center;color:var(--mute);font-size:13px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}
 .thumbs figure{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#000}
 .thumbs img{width:100%;height:110px;object-fit:contain;display:block}
 .thumbs figcaption{font-family:var(--mono);font-size:10px;color:var(--mute);padding:5px 6px;word-break:break-all}
+.filelink{display:inline;color:var(--accent2);cursor:pointer;margin:0}
+.tall{min-height:150px}
+.bar.flat{position:static;background:none;padding-top:14px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -69,7 +73,7 @@ button.go[disabled]{opacity:.5;cursor:default}
       <legend>Sign in</legend>
       <label for="pass">Passphrase</label>
       <input type="password" id="pass" autocomplete="current-password" autofocus>
-      <div class="bar" style="position:static;background:none;padding-top:14px">
+      <div class="bar flat">
         <button class="go" id="signin">Sign in</button>
         <span class="msg" id="gatemsg"></span>
       </div>
@@ -93,7 +97,7 @@ button.go[disabled]{opacity:.5;cursor:default}
     <fieldset>
       <legend>About</legend>
       <label for="a_heading">Heading</label><input type="text" id="a_heading">
-      <label for="a_paras">Paragraphs, one per line</label><textarea id="a_paras" style="min-height:150px"></textarea>
+      <label for="a_paras">Paragraphs, one per line</label><textarea id="a_paras" class="tall"></textarea>
     </fieldset>
     <fieldset>
       <legend>Contact</legend>
@@ -115,7 +119,7 @@ button.go[disabled]{opacity:.5;cursor:default}
     <fieldset>
       <legend>Add a drawing</legend>
       <div class="drop" id="drop">
-        Drop an image here, or <label for="file" style="display:inline;color:var(--accent2);cursor:pointer;margin:0">choose a file</label>
+        Drop an image here, or <label for="file" class="filelink">choose a file</label>
         <input type="file" id="file" accept="image/*" multiple hidden>
       </div>
       <p class="hint">Images are shrunk to 1800px on the long edge in your browser before they are sent, so a 6MB phone photo arrives as a few hundred KB. Each one is added as a new piece you can then edit under Pieces.</p>
@@ -236,8 +240,8 @@ async function intake(files){
 }
 $('file').addEventListener('change', e => intake(e.target.files));
 const drop = $('drop');
-['dragover','dragenter'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.style.borderColor='var(--accent2)';}));
-['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.style.borderColor='';}));
+['dragover','dragenter'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('over');}));
 drop.addEventListener('drop', e => intake(e.dataTransfer.files));
 
 /* ---------- save ---------- */
