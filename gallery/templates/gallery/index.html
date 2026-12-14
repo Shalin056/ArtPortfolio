@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="{% static 'gallery/logo.png' %}">
 <link rel="stylesheet" href="{% static 'gallery/site.css' %}">
 <script>
   /* Runs before anything paints. Without it a returning visitor who chose
@@ -27,7 +28,10 @@
 
 <header>
   <nav>
-    <div class="logo">Shalin <span>Bhavsar</span></div>
+    <div class="logo">
+      <img src="{% static 'gallery/logo.png' %}" alt="" width="192" height="188">
+      <span class="logo-name">Shalin <span>Bhavsar</span></span>
+    </div>
     <div class="navlinks">
       <a href="#work">Work</a>
       <a href="#about">About</a>

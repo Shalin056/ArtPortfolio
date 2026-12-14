@@ -112,8 +112,17 @@ nav{
   display:flex;align-items:center;justify-content:space-between;
   padding:clamp(14px,1.6vw,20px) var(--gutter);max-width:var(--page);margin:0 auto;
 }
-.logo{font-size:clamp(16px,1.45vw,20px);font-weight:600;}
-.logo span{color:var(--ink);}
+.logo{
+  display:inline-flex;align-items:center;gap:clamp(8px,0.9vw,12px);
+  font-size:clamp(16px,1.45vw,20px);font-weight:600;min-width:0;
+}
+/* The mark carries its own cyan and orange, which happen to be the two
+   theme accents, so it needs no recolouring between light and dark. */
+.logo img{
+  height:clamp(28px,2.6vw,38px);width:auto;flex:none;display:block;
+}
+.logo-name{white-space:nowrap;}
+.logo .logo-name span{color:var(--ink);}
 .navlinks{display:flex;gap:clamp(16px,2.2vw,32px);font-size:clamp(12.5px,1vw,14px);}
 .navlinks a{text-decoration:none;color:var(--text-mute);position:relative;padding:2px 0;}
 .navlinks a:hover{color:var(--text);}

@@ -53,19 +53,19 @@ BANNERS = {
     "ink": ("ink.jpg",
             "Ink study of a lion standing in profile, the mane built in dense hatching"),
     "colour": ("colour.jpg",
-               "Colour drawing of a masked figure swinging on a line, red and gold against "
-               "a burning orange sky"),
+               "Colour drawing of four costumed figures in blue standing together, one of them "
+               "rocky and orange"),
 }
 
 HERO_REEL = [
-    ("hero1.jpg", "A glowing rider on horseback in a dark field, light thrown from a raised "
-                  "blade", "Coloured pencil", "July 2025"),
+    ("hero1.jpg", "Graphite drawing of a seated figure in meditation before a mountain range "
+                  "and a large moon", "Graphite", "May 2024"),
     ("hero2.jpg", "Graphite drawing of a clawed figure lunging forward, blades catching the light",
                   "Graphite", "June 2024"),
     ("hero3.jpg", "Inked acrobatic figure crouched mid-turn, tail curling behind, holding a "
                   "curved sword", "Ink", "February 2026"),
-    ("hero4.jpg", "Colour drawing of six costumed figures charging forward together",
-                  "Coloured pencil", "November 2025"),
+    ("hero4.jpg", "Painted figure of an armoured woman in red and blue leaning on a stone "
+                  "ledge", "Coloured pencil", "November 2025"),
     ("hero5.jpg", "Ink lineup of five creature designs standing together at one scale",
                   "Ink", "March 2026"),
     ("hero6.jpg", "Graphite likeness of a caped figure facing the viewer, chest emblem catching "
