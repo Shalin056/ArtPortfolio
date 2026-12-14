@@ -104,9 +104,19 @@ nav{
   position:relative;background:var(--paper);padding:14px 14px 44px;
   box-shadow:0 24px 60px rgba(0,0,0,0.45);
 }
-/* No grayscale filter: the hero is whichever piece is first, and that
-   may be a colour one. */
-.hero-figure img{width:100%;min-height:260px;background:#ddd;}
+/* The hero cycles through several pieces, so the frame needs a fixed
+   shape: without it the page jumps every time a taller or wider drawing
+   comes round. contain, so nothing is cropped. */
+.hero-figure .shot{
+  position:relative;aspect-ratio:4/5;background:#fff;overflow:hidden;
+}
+.hero-figure .shot img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:contain;background:#fff;
+  opacity:0;transition:opacity .9s ease;
+}
+.hero-figure .shot img.on{opacity:1;}
+.hero-figure figcaption span{transition:opacity .3s ease;}
 .hero-figure figcaption{
   position:absolute;bottom:14px;left:14px;right:14px;
   font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-mute);

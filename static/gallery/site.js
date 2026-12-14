@@ -90,14 +90,69 @@ document.getElementById('lightboxClose').addEventListener('click', () => lightbo
 lightbox.addEventListener('click', (e) => { if(e.target === lightbox) lightbox.classList.remove('open'); });
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape') lightbox.classList.remove('open'); });
 
-function setHeroImage(){
-  if(WORKS.length === 0) return;
-  const hero = WORKS[0];
-  document.getElementById('heroImg').src = hero.image;
-  document.getElementById('heroImg').alt = hero.display_alt;
-  document.getElementById('heroMedium').textContent = (hero.medium_label || hero.medium) + ' on paper';
-  document.getElementById('heroDate').textContent = hero.date_display || '';
+/* ---- hero ----------------------------------------------------------
+   The opening image cycles rather than sitting on one piece. The slugs
+   below are chosen to show range: ink design sheet, graphite design,
+   coloured pencil, acrylic, mixed media. Anything missing is skipped,
+   so retiring a piece cannot leave a hole here.
+--------------------------------------------------------------------- */
+const HERO_SLUGS = [
+  'character-concepts', 'red-season', 'creature-concepts', 'iron-spider',
+  'gl-colour-design', 'hawkman-ink', 'cyclops-colour', 'peacemaker',
+];
+const HERO_MS = 5200;
+
+function heroReel(){
+  const bySlug = {};
+  WORKS.forEach(w => { bySlug[w.slug] = w; });
+  const picked = HERO_SLUGS.map(s => bySlug[s]).filter(Boolean);
+  return picked.length >= 2 ? picked : WORKS.slice(0, 6);
 }
 
-setHeroImage();
+function startHero(){
+  const reel = heroReel();
+  if(reel.length === 0) return;
+
+  const a = document.getElementById('heroImg');
+  const b = document.getElementById('heroImgB');
+  const mediumEl = document.getElementById('heroMedium');
+  const dateEl = document.getElementById('heroDate');
+
+  const show = (el, w) => { el.src = w.image; el.alt = w.display_alt; };
+  const caption = (w) => {
+    // "on paper" was safe when the hero never changed. Now that it cycles,
+    // it has to be right for the acrylic too.
+    const ground = (w.medium === 'acrylic') ? ' on canvas' : ' on paper';
+    mediumEl.textContent = (w.medium_label || w.medium) + ground;
+    dateEl.textContent = w.date_display || '';
+  };
+  const preload = (w) => { if(w){ const p = new Image(); p.src = w.image; } };
+
+  let i = 0;
+  let front = a;
+  show(a, reel[0]);
+  a.classList.add('on');
+  caption(reel[0]);
+
+  // One piece, or a viewer who asked for less motion: leave it still.
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(reel.length < 2 || calm.matches) return;
+
+  preload(reel[1]);
+
+  setInterval(() => {
+    // Nothing to see on a hidden tab, and swapping there just burns data.
+    if(document.hidden) return;
+    i = (i + 1) % reel.length;
+    const back = (front === a) ? b : a;
+    show(back, reel[i]);
+    back.classList.add('on');
+    front.classList.remove('on');
+    front = back;
+    caption(reel[i]);
+    preload(reel[(i + 1) % reel.length]);   // fetch one ahead, never all of them
+  }, HERO_MS);
+}
+
+startHero();
 renderGallery();
