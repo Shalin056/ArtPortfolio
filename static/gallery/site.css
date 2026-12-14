@@ -114,9 +114,15 @@ header{
   backdrop-filter:blur(8px);
   border-bottom:1px solid var(--line);
 }
+/* The bar runs the full width with a small inset of its own, rather than
+   the page's. It used to take both: held to 94vw and then padded by the
+   page gutter inside that, which stacked into roughly 100px of empty bar
+   before the mark and after the theme button. The header is its own band,
+   edge to edge, so it does not need to line up with the columns below. */
 nav{
   display:flex;align-items:center;justify-content:space-between;
-  padding:clamp(14px,1.6vw,20px) var(--gutter);max-width:var(--page);margin:0 auto;
+  padding:clamp(14px,1.6vw,20px) clamp(14px,1.8vw,30px);
+  max-width:100%;margin:0 auto;
 }
 .logo{
   display:inline-flex;align-items:center;gap:clamp(8px,0.9vw,12px);
