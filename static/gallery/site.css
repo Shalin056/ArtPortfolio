@@ -11,6 +11,10 @@
   --text-mute:#6b6a63;
   --text-inv:#f3f2ee;
   --text-inv-mute:#a8a79f;
+  /* One page measure and gutter, so every band lines up and all of it
+     scales with the viewport instead of snapping at two breakpoints. */
+  --page:min(94vw,1560px);
+  --gutter:clamp(20px,3.2vw,44px);
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
@@ -33,7 +37,7 @@ h1,h2,h3,.display{
 }
 a{color:inherit;}
 img{display:block;max-width:100%;}
-.wrap{max-width:1180px;margin:0 auto;padding:0 32px;}
+.wrap{max-width:var(--page);margin:0 auto;padding:0 var(--gutter);}
 
 .grain{
   position:fixed;inset:0;pointer-events:none;z-index:999;
@@ -49,11 +53,11 @@ header{
 }
 nav{
   display:flex;align-items:center;justify-content:space-between;
-  padding:20px 32px;max-width:1180px;margin:0 auto;
+  padding:clamp(14px,1.6vw,20px) var(--gutter);max-width:var(--page);margin:0 auto;
 }
-.logo{font-size:19px;font-weight:600;}
+.logo{font-size:clamp(16px,1.45vw,20px);font-weight:600;}
 .logo span{color:var(--ink);}
-.navlinks{display:flex;gap:32px;font-size:14px;}
+.navlinks{display:flex;gap:clamp(16px,2.2vw,32px);font-size:clamp(12.5px,1vw,14px);}
 .navlinks a{text-decoration:none;color:var(--text-mute);position:relative;padding:2px 0;}
 .navlinks a:hover{color:var(--text);}
 .navlinks a:focus-visible{outline:2px solid var(--ink);outline-offset:4px;}
@@ -96,28 +100,29 @@ nav{
 }
 .hero-inner{
   position:relative;z-index:1;
-  max-width:1180px;margin:0 auto;padding:96px 32px 72px;
-  display:grid;grid-template-columns:1.1fr 0.9fr;gap:56px;align-items:center;
+  max-width:var(--page);margin:0 auto;
+  padding:clamp(56px,7vw,96px) var(--gutter) clamp(48px,5.5vw,72px);
+  display:grid;grid-template-columns:1.1fr 0.9fr;gap:clamp(28px,4vw,56px);align-items:center;
 }
 .eyebrow{
-  font-size:13px;color:var(--text-inv-mute);
+  font-size:clamp(11px,.95vw,13px);color:var(--text-inv-mute);
   display:flex;align-items:center;gap:10px;margin-bottom:22px;
 }
 .eyebrow::before{
   content:"";width:26px;height:1px;background:var(--text-inv-mute);
 }
 .hero h1{
-  font-size:56px;line-height:1.05;color:var(--text-inv);margin-bottom:22px;
+  font-size:clamp(30px,4.6vw,58px);line-height:1.05;color:var(--text-inv);margin-bottom:22px;
 }
 .hero h1 em{
   font-style:italic;font-weight:300;color:#8fa3d1;
 }
 .hero p.lead{
-  font-size:17px;color:var(--text-inv-mute);max-width:46ch;margin-bottom:32px;
+  font-size:clamp(15px,1.25vw,17.5px);color:var(--text-inv-mute);max-width:46ch;margin-bottom:32px;
 }
 .hero-cta{display:flex;gap:14px;flex-wrap:wrap;}
 .btn{
-  font-family:'Work Sans',sans-serif;font-size:14px;font-weight:500;
+  font-family:'Work Sans',sans-serif;font-size:clamp(13px,1vw,14.5px);font-weight:500;
   padding:13px 24px;border-radius:2px;text-decoration:none;
   border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
   transition:all .15s ease;
@@ -159,13 +164,13 @@ nav{
   opacity:0.5;
 }
 
-section{padding:88px 0;}
+section{padding:clamp(52px,6.5vw,92px) 0;}
 .section-head{
   display:flex;justify-content:space-between;align-items:flex-end;
   margin-bottom:44px;gap:24px;flex-wrap:wrap;
 }
-.section-head h2{font-size:34px;}
-.section-head p{font-size:14px;color:var(--text-mute);max-width:40ch;}
+.section-head h2{font-size:clamp(24px,2.8vw,36px);}
+.section-head p{font-size:clamp(13px,1vw,14.5px);color:var(--text-mute);max-width:40ch;}
 .index-no{font-size:13px;color:var(--text-mute);}
 
 .filters{
@@ -186,11 +191,15 @@ section{padding:88px 0;}
   margin:48px 0 20px;padding-bottom:10px;border-bottom:1px solid var(--line);
 }
 .gallery-sections .group-head:first-child{margin-top:8px;}
-.group-head h3{font-family:'Fraunces',serif;font-size:21px;font-weight:600;}
+.group-head h3{font-family:'Fraunces',serif;font-size:clamp(17px,1.7vw,22px);font-weight:600;}
 .group-head span{font-size:11px;color:var(--text-mute);letter-spacing:.08em;text-transform:uppercase;}
 
 .gallery{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:28px;
+  display:grid;gap:clamp(16px,2vw,30px);
+  /* A fixed minimum track, deliberately not a vw one: with vw the minimum
+     grew faster than the content area, so a wider window produced FEWER
+     columns. Fixed, the count only ever rises with available space. */
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));
 }
 .card{
   position:relative;background:#fff;padding:12px 12px 0;
@@ -205,7 +214,7 @@ section{padding:88px 0;}
 .card:hover img{transform:scale(1.02);}
 .card .imgwrap:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
 .card-meta{padding:14px 2px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
-.card-meta h3{font-size:16px;font-weight:500;font-family:'Fraunces',serif;}
+.card-meta h3{font-size:clamp(14px,1.15vw,17px);font-weight:500;font-family:'Fraunces',serif;}
 .card-meta .tag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-mute);white-space:nowrap;padding-top:3px;}
 
 .empty-msg{
@@ -214,14 +223,15 @@ section{padding:88px 0;}
 
 .about{background:var(--graphite);color:var(--text-inv);}
 .about-inner{
-  max-width:1180px;margin:0 auto;padding:88px 32px;
-  display:grid;grid-template-columns:0.9fr 1.1fr;gap:64px;
+  max-width:var(--page);margin:0 auto;
+  padding:clamp(52px,6.5vw,92px) var(--gutter);
+  display:grid;grid-template-columns:0.9fr 1.1fr;gap:clamp(32px,4.5vw,64px);
 }
-.about h2{font-size:32px;color:var(--text-inv);margin-bottom:24px;}
-.about p{font-size:16px;color:var(--text-inv-mute);max-width:52ch;margin-bottom:16px;}
+.about h2{font-size:clamp(24px,2.6vw,34px);color:var(--text-inv);margin-bottom:24px;}
+.about p{font-size:clamp(15px,1.15vw,17px);color:var(--text-inv-mute);max-width:52ch;margin-bottom:16px;}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-content:start;}
 .stat{border-top:1px solid rgba(243,242,238,0.2);padding-top:14px;}
-.stat .num{font-family:'Fraunces',serif;font-size:38px;color:var(--text-inv);}
+.stat .num{font-family:'Fraunces',serif;font-size:clamp(28px,3.1vw,40px);color:var(--text-inv);}
 .stat .lbl{font-size:12px;color:var(--text-inv-mute);font-family:'IBM Plex Mono',monospace;margin-top:4px;}
 
 footer{background:var(--paper);padding:64px 0 40px;}
@@ -229,7 +239,7 @@ footer{background:var(--paper);padding:64px 0 40px;}
   display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px;
   padding-bottom:40px;border-bottom:1px solid var(--line);margin-bottom:24px;
 }
-.contact-row h2{font-size:30px;max-width:14ch;}
+.contact-row h2{font-size:clamp(23px,2.5vw,32px);max-width:14ch;}
 .contact-links{display:flex;flex-direction:column;gap:10px;align-items:flex-end;}
 /* Icon and label sit on one line; the underline stays under the label only,
    so it doesn't run beneath the icon. */
@@ -256,37 +266,27 @@ footer{background:var(--paper);padding:64px 0 40px;}
   width:40px;height:40px;
 }
 
+/* Below this the two-column bands have to stack. That is a structural
+   change, so it still needs a breakpoint; everything else now scales
+   continuously and no longer appears here. */
 @media (max-width:920px){
-  .hero-inner{grid-template-columns:1fr;padding-top:64px;}
-  .hero h1{font-size:40px;}
+  .hero-inner{grid-template-columns:1fr;}
   .about-inner{grid-template-columns:1fr;}
-  .gallery{grid-template-columns:repeat(2,1fr);}
 }
 @media (max-width:600px){
-  .wrap,.hero-inner,.about-inner{padding-left:20px;padding-right:20px;}
-  nav{padding:14px 20px;gap:12px;}
-  .logo{font-size:17px;}
+  nav{gap:12px;}
   /* Shrink the nav rather than hiding it. There is no menu to fall back
      on, so display:none left phone visitors with no way to reach About
      or Contact. */
-  .navlinks{gap:16px;font-size:12.5px;flex:none;}
+  .navlinks{flex:none;}
   /* Touch targets: 24px of text is hard to hit with a thumb. Padding
      brings each link to roughly 44px without changing how it looks. */
   .navlinks a{padding:11px 0;}
   .contact-links a{padding:9px 0;}
   .filter-btn{padding:10px 16px;}
-  .gallery{grid-template-columns:1fr;}
-  .hero-inner{padding-top:56px;padding-bottom:56px;gap:36px;}
-  .hero h1{font-size:32px;}
-  .hero p.lead{font-size:16px;}
-  section{padding:60px 0;}
-  .section-head h2{font-size:28px;}
-  .about-inner{padding-top:60px;padding-bottom:60px;gap:40px;}
   .stat-grid{gap:20px;}
-  .stat .num{font-size:31px;}
   .contact-row{flex-direction:column;align-items:flex-start;}
   .contact-links{align-items:flex-start;}
-  .contact-row h2{font-size:26px;}
   .lightbox{padding:16px;}
   .lightbox-close{top:10px;right:14px;}
 }
