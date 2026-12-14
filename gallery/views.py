@@ -58,8 +58,8 @@ BANNERS = {
 }
 
 HERO_REEL = [
-    ("hero1.jpg", "Graphite drawing of a seated figure in meditation before a mountain range "
-                  "and a large moon", "Graphite", "May 2024"),
+    ("hero1.jpg", "Graphite portrait of a masked soldier in a winged helm, the suit scaled "
+                  "and panelled below", "Graphite", "March 2024"),
     ("hero2.jpg", "Graphite drawing of a clawed figure lunging forward, blades catching the light",
                   "Graphite", "June 2024"),
     ("hero3.jpg", "Inked acrobatic figure crouched mid-turn, tail curling behind, holding a "

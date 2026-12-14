@@ -310,22 +310,19 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
 .group-head h3{font-family:'Fraunces',serif;font-size:clamp(17px,1.7vw,22px);font-weight:600;}
 .group-head span{font-size:11px;color:var(--text-mute);letter-spacing:.08em;text-transform:uppercase;}
 
-/* Section lead image: a wide strip above each grid. cover, not contain,
-   because this one is a banner rather than a piece on display, and it is
-   capped in height so it never pushes the work itself below the fold. */
+/* Section lead image. contain, not cover: these are whole drawings,
+   often portrait, and cropping them to a wide strip showed a slice of
+   armour with the figure cut off at both ends. Same rule as the cards,
+   for the same reason. The box is tall enough that a portrait sheet is
+   still readable rather than a stamp in the middle of a band. */
 .band{
   margin:0 0 clamp(18px,2.4vw,30px);
   border:1px solid var(--line);background:var(--mount);
   overflow:hidden;line-height:0;
 }
 .band img{
-  width:100%;height:clamp(170px,23vw,340px);
-  object-fit:cover;
-  /* Favour the upper part of the frame. Most of these drawings are taller
-     than they are wide, and a centred crop of a standing figure lands on
-     the waist, cutting the head off. */
-  object-position:center 22%;
-  display:block;
+  width:100%;height:clamp(230px,30vw,420px);
+  object-fit:contain;display:block;
 }
 
 .gallery{
@@ -408,11 +405,17 @@ footer{background:var(--paper);padding:64px 0 40px;}
   .about-inner{grid-template-columns:1fr;}
 }
 @media (max-width:600px){
-  nav{gap:12px;}
-  /* Shrink the nav rather than hiding it. There is no menu to fall back
-     on, so display:none left phone visitors with no way to reach About
-     or Contact. */
-  .navlinks{flex:none;}
+  /* The header could not fit the mark, the name and three links on one
+     line once the type grew. It did not overflow the page, because
+     min-width:0 lets a flex item shrink under its content and the
+     nowrap name then paints outside its own box, straight over the
+     links. So: give the links a row of their own. */
+  nav{gap:10px;flex-wrap:wrap;row-gap:4px;}
+  .logo{flex:1 1 auto;}
+  .navlinks{flex:1 0 100%;justify-content:space-between;gap:8px;}
+  /* A safety net at very narrow widths: let the name wrap rather than
+     silently paint over whatever is beside it. */
+  .logo-name{white-space:normal;}
   /* Touch targets: 24px of text is hard to hit with a thumb. Padding
      brings each link to roughly 44px without changing how it looks. */
   .navlinks a{padding:11px 0;}
