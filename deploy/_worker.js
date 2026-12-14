@@ -51,7 +51,7 @@ function sameBytes(a, b) {
 /* ---------- passphrase ------------------------------------------------- */
 
 async function passphraseOk(pass, stored) {
-  // stored looks like pbkdf2$210000$<salt>$<hash>
+  // stored looks like pbkdf2$50000$<salt>$<hash>
   const parts = String(stored || "").split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
   const iterations = parseInt(parts[1], 10);

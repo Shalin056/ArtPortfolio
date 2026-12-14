@@ -1,16 +1,24 @@
-# Shalin Bhavsar — Portfolio (Django + DRF + PostgreSQL)
+# Shalin Bhavsar — Portfolio (Django, exported to a static site)
 
-A portfolio site backed by a real database. Public visitors get a
-read-only gallery; you manage the artwork through Django's built-in
-admin at `/admin/`, which is login-protected — no one else can add,
-edit, or remove pieces.
+Django builds the page; what gets deployed is a folder of plain files
+on Cloudflare Pages, with no database and no server at request time.
+Visitors can only read: the published site has no form, no write
+endpoint and nothing to log in to.
+
+Editing happens in two places. `/studio` is a private editor on the
+live site, gated by a passphrase, that commits its changes back to this
+repository. Django's `/admin/` still exists when you run the project
+locally, but it is not part of the deployed site.
 
 ## How it's put together
 
-- **`gallery/models.py`** — the `Artwork` model: title, medium
-  (graphite/ink), portrait flag, date label, image, description,
-  display order, and a publish toggle so you can hide a piece without
-  deleting it.
+- **`gallery/models.py`** — the `Artwork` model: title, medium,
+  portrait flag, date label, image, description, display order, and a
+  publish toggle so you can hide a piece without deleting it. The media
+  are graphite, ink, col-erase, coloured pencil, acrylic, alcohol
+  marker, alcohol marker with digital colour, and mixed. The last two
+  are kept apart on purpose: "mixed media" would hide which part of a
+  page was drawn by hand, which is the thing a studio is looking for.
 - **`gallery/admin.py`** — the admin interface where you'll actually
   add new work: upload an image, fill in the fields, save. Includes a
   live thumbnail preview.
@@ -19,12 +27,28 @@ edit, or remove pieces.
   `/api/artworks/` (built with Django REST Framework), which supports
   `?medium=ink` filtering if you ever want to build another frontend
   against it.
+- **`content/pieces.json` + `content/site.json`** — every piece and
+  every editable string on the page. These were pulled out of the Python
+  and the template so the studio can rewrite them safely: a bad edit can
+  only produce bad JSON, never broken code. `load_portfolio` reads
+  `pieces.json`; the module-level `WORKS` list is empty and filled at
+  run time.
+- **`deploy/_worker.js` + `deploy/studio.html`** — the passphrase gate
+  and the editor. The worker handles `/api/*` only; everything else
+  falls through to the static files.
 - **`static/gallery/`** — the site's CSS/JS (same graphite-and-paper
   visual design as before, now driven by the database instead of a
   hardcoded list).
 - **`gallery/management/commands/export_static.py`** — renders the
   public page to `dist/` as plain files (HTML, CSS, JS, images) so it
-  can be hosted anywhere static, with no server at request time.
+  can be hosted anywhere static, with no server at request time. It
+  renders with `DEBUG` forced off, which is load-bearing rather than
+  tidy: Django's hashed-filename storage returns the plain name while
+  `DEBUG` is on, and the generated `_headers` marks `/static/*`
+  immutable for a year. Plain names plus a year-long cache means a CSS
+  change never reaches anyone who has visited before. It also writes the
+  Content-Security-Policy, with the hashes of the inline scripts
+  computed from the HTML it just built.
 - **`portfolio_site/settings.py`** — reads all environment-specific
   config (secret key, database, media storage) from environment
   variables, so the same code runs locally on SQLite and in
@@ -68,7 +92,7 @@ Notes:
   so the site runs without one. Copying `.env.example` just gives you
   somewhere to put a real `SECRET_KEY`. It is gitignored, so a fresh
   clone won't have it.
-- **`load_portfolio`** loads the 31 curated pieces from
+- **`load_portfolio`** loads the 48 curated pieces from
   `seed_images/portfolio/`. It matches on slug and updates in place, so
   running it again is safe and won't duplicate anything. Add `--retire`
   to unpublish anything outside that selection.
@@ -111,8 +135,19 @@ python manage.py studio_hash
 ```
 
 It asks for the passphrase without echoing it and prints
-`STUDIO_PASS_HASH` and `STUDIO_COOKIE_SECRET`. Only the hash leaves your
-machine; it cannot be turned back into the passphrase.
+`STUDIO_PASS_HASH` and `STUDIO_COOKIE_SECRET`. **These are not the same
+kind of value.**
+
+- `STUDIO_PASS_HASH` is a one-way hash. It cannot be turned back into
+  the passphrase, and showing it to someone costs you little.
+- `STUDIO_COOKIE_SECRET` is a **live signing key**, not a hash. Anyone
+  holding it can forge a valid session cookie and write to this
+  repository through the studio without ever knowing the passphrase.
+  Treat it exactly like a password: it goes from your terminal into
+  Cloudflare and nowhere else. Never paste it into a chat, an issue, or
+  a screenshot.
+
+If either value is ever exposed, generate both again and redeploy.
 
 ### 2. Make a GitHub token
 
@@ -126,7 +161,7 @@ Pages project → **Settings → Environment variables → Production**. Add
 these, marking the first, second and third as encrypted:
 
 ```
-STUDIO_PASS_HASH        pbkdf2$210000$...   from step 1
+STUDIO_PASS_HASH        pbkdf2$50000$...    from step 1
 STUDIO_COOKIE_SECRET    from step 1
 GITHUB_TOKEN            from step 2
 GITHUB_REPO             Shalin056/ArtPortfolio
@@ -145,8 +180,14 @@ project can bill you at all. That trade was made deliberately.
 What the passphrase route does to narrow the gap:
 
 - the passphrase is never stored, only a PBKDF2-SHA256 hash of it at
-  210,000 iterations, so the stored value is useless to anyone who reads
-  the dashboard;
+  50,000 iterations. 210,000 would be the right number on a server and
+  does not work here: a Cloudflare Worker gets a few milliseconds of CPU
+  per request and is killed part-way through the derivation, which
+  surfaces as an opaque `error 1101`. The verifier refuses any stored
+  hash asking for more than it can afford, and says so. The lower count
+  is why `studio_hash` insists on sixteen characters and offers
+  thirty-two random ones: against those, the iteration count stops
+  mattering, because there is nothing to guess;
 - comparison is constant time, so timing leaks nothing;
 - a wrong answer is delayed, which makes online guessing hopeless against
   a long passphrase;
@@ -268,7 +309,8 @@ Checked November 2026; these change, so confirm before relying on them.
 
 - **Cloudflare Pages:** unlimited bandwidth on static assets, 500
   builds a month, 20,000 files and 25 MiB per file. This site is about
-  13 MB across ~45 files.
+  26 MB across 85 files. Every push to `main` spends one of the 500
+  builds, so batch small edits rather than pushing each one.
 - **Neon:** no expiry, 1 GB storage per project, 100 compute-hours a
   month, suspends rather than bills when exceeded. Compute sleeps after
   5 minutes idle.
@@ -290,9 +332,17 @@ reproducible):
 
 1. Put the image in `seed_images/portfolio/`, resized to about 1800px
    on the long edge.
-2. Add an entry to `WORKS` in
-   `gallery/management/commands/load_portfolio.py`.
+2. Add an entry to `content/pieces.json`: `slug`, `file`, `section`,
+   `title`, `medium`, `date`, `alt`, `desc`, `portrait`, `published`,
+   `order`. (The `WORKS` list in `load_portfolio.py` is empty and filled
+   from this file; editing the Python does nothing.)
 3. Commit and push. The workflow rebuilds and redeploys.
+
+Replacing an image while keeping its filename works: the loader compares
+the bytes, not just the name.
+
+**Or just use `/studio`**, which does all of the above from the live
+site and commits it for you.
 
 **Through the admin** (needs Part 2, and the two sync secrets):
 
