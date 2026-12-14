@@ -337,6 +337,15 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
   width:100%;height:clamp(230px,30vw,420px);
   object-fit:contain;display:block;
 }
+/* Past this width the page is almost always a zoomed-out window. The 420px
+   ceiling above is right for a real screen and wrong here: the band keeps
+   growing wider while its height stays fixed, so a portrait drawing
+   contained in a 14:1 strip shrinks to an invisible sliver between two
+   empty halves. Only beyond 2200px does the height resume following the
+   width, which leaves every ordinary screen exactly as it was. */
+@media (min-width:2200px){
+  .band img{height:clamp(420px,22vw,1200px);}
+}
 
 .gallery{
   display:grid;gap:clamp(16px,2vw,30px);
