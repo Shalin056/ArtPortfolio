@@ -20,6 +20,7 @@ Admin and the REST API are deliberately not exported. They need a
 server; the Render deployment is where they live.
 """
 
+import re
 import shutil
 from pathlib import Path
 
@@ -250,6 +251,22 @@ class Command(BaseCommand):
 
         if "testserver" in html:
             raise RuntimeError("A build hostname leaked into the page.")
+
+        # Unrendered template syntax in the output. This caught nothing until
+        # a four-line {# #} comment shipped and printed itself at the top of
+        # every page: the hash form is single-line only, so Django treated it
+        # as ordinary text. A check for unresolved {{ }} and {% %} alone
+        # would have missed it, which is why {# and #} are in this list.
+        # The page embeds its gallery as JSON, and nested objects there end
+        # in "}}" perfectly legitimately, so scan the markup only.
+        markup = re.sub(r"<script\b.*?</script>", "", html, flags=re.S | re.I)
+        for token in ("{{", "}}", "{%", "%}", "{#", "#}"):
+            if token in markup:
+                i = markup.index(token)
+                raise RuntimeError(
+                    f"Template syntax {token!r} reached the built page at "
+                    f"character {i}: ...{markup[max(0, i - 60):i + 60]}..."
+                )
         return html
 
     def _copy(self, src, dst):

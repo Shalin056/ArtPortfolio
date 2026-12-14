@@ -7,10 +7,16 @@
 <title>Shalin Bhavsar: Pencil & Ink</title>
 <meta name="description" content="{{ site.meta.description|default:'Portfolio of self-taught pencil and ink artist Shalin Bhavsar.' }}">
 
-{# Link previews. None of this is visible on the page: it is what Instagram,
+{% comment %}
+   Link previews. None of this is visible on the page: it is what Instagram,
    WhatsApp, LinkedIn, Discord, iMessage and Slack read when someone pastes
    the link, to decide whether to draw a card or print a bare URL. The image
-   URL has to be absolute, which is why base_url exists. #}
+   URL has to be absolute, which is why base_url exists.
+
+   {% comment %}, not {# #}: the hash form is single-line only. Spread it
+   over four lines and Django does not see a comment at all, it prints the
+   text at the top of the page. Which is what happened.
+{% endcomment %}
 <link rel="canonical" href="{{ site.meta.base_url }}/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Shalin Bhavsar">
