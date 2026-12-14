@@ -97,7 +97,13 @@ class Command(BaseCommand):
             # has to be on disk, or an emptied media folder is never refilled.
             expected = f"artwork/{w['file']}"
             on_disk = Path(settings.MEDIA_ROOT) / expected
-            if is_new or art.image.name != expected or not on_disk.exists():
+            # Content, not just presence. Replacing a seed image while keeping
+            # its filename used to leave the old picture in media/ forever:
+            # the name matched and the file existed, so nothing was copied and
+            # the site kept serving the previous version with no sign anything
+            # was wrong. Compare the bytes.
+            stale = on_disk.exists() and on_disk.read_bytes() != path.read_bytes()
+            if is_new or art.image.name != expected or not on_disk.exists() or stale:
                 art.image.delete(save=False)
                 with open(path, "rb") as fh:
                     art.image.save(w["file"], File(fh), save=False)
