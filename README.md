@@ -80,6 +80,72 @@ Notes:
   `http://127.0.0.1:8042/admin/` to add or edit pieces through the
   browser instead of editing `load_portfolio.py`.
 
+## The studio: editing the site from the site
+
+`/studio` is a private editor. It changes page text, every piece's title,
+caption, section, order and visibility, and it can add a drawing. Saving
+commits the change to this repository, so an edit is a normal commit you
+can read in a diff and revert like anything else, and the live site
+rebuilds itself a couple of minutes later.
+
+Nothing about the public site changes. It is still static files with no
+write path; `/api/save` is the one exception and it writes only to
+`content/*.json` and `seed_images/portfolio/`.
+
+### It is off until you configure it
+
+Until the four values below are set, the worker cannot verify anyone, so
+**`/studio` returns 404 and `/api/save` refuses**. That is deliberate: a
+half-configured editor should not be a door standing open.
+
+### 1. Put Cloudflare Access in front of it
+
+1. In the Cloudflare dashboard go to **Zero Trust**. The free plan covers
+   up to 50 users; no card.
+2. **Access → Applications → Add an application → Self-hosted.**
+3. Application domain: `shalin-portfolio.pages.dev`, path `studio`.
+   Add a second one for path `api` the same way.
+4. Policy: action **Allow**, include **Emails** → your address.
+5. Note two things from the application: its **AUD tag**, and your team
+   domain, which looks like `yourteam.cloudflareaccess.com`.
+
+### 2. Make a GitHub token
+
+**Settings → Developer settings → Personal access tokens → Fine-grained.**
+Repository access: only `ArtPortfolio`. Permissions: **Contents →
+Read and write**, nothing else. Copy it once.
+
+### 3. Give the worker its environment
+
+Pages project → **Settings → Environment variables → Production**. Add,
+and mark the token as a secret:
+
+```
+CF_ACCESS_TEAM_DOMAIN   yourteam.cloudflareaccess.com
+CF_ACCESS_AUD           the AUD tag from step 1
+GITHUB_TOKEN            the token from step 2
+GITHUB_REPO             Shalin056/ArtPortfolio
+GITHUB_BRANCH           main
+ALLOWED_EMAIL           your address
+```
+
+Redeploy once so the worker picks them up.
+
+### How it is kept to you
+
+Four separate things have to hold before a write happens:
+
+- Cloudflare Access refuses the request before it reaches the worker.
+- The worker verifies the Access token itself, against your team's signing
+  keys, so a misconfiguration on the first gate is not enough on its own.
+- The token's audience must match this application, so a valid token for
+  some other app is rejected.
+- The email in the token must equal `ALLOWED_EMAIL`.
+
+The GitHub token never reaches the browser, and writes are confined to the
+content files and the image folder, so even a flaw in the editor cannot
+reach the workflow or the application code.
+
 ## Deploying for free
 
 Two pieces, both on permanently free tiers:

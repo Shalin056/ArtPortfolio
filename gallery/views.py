@@ -74,28 +74,33 @@ HERO_REEL = [
 
 
 def feature_payload():
-    """Only hand the page images that are actually on disk.
+    """Lead images, read from content/site.json so the studio can change them.
 
-    These files get curated by hand, and a deleted one used to leave a
-    broken image in a banner or an empty hero frame. A missing file now
-    just drops that entry: the section loses its lead image, the reel
-    gets shorter, and nothing breaks.
+    Only files that are actually on disk are handed to the page. These get
+    curated by hand, and a deleted one used to leave a broken image in a
+    banner or an empty hero frame; now that entry simply drops out.
     """
+    from gallery import content
+
     here = pathlib.Path(settings.MEDIA_ROOT) / "feature"
+    cfg = (content.site().get("features") or {})
+    banners = cfg.get("banners") or {k: {"file": f, "alt": a} for k, (f, a) in BANNERS.items()}
+    reel = cfg.get("hero_reel") or [
+        {"file": f, "alt": a, "medium": m, "date": d} for f, a, m, d in HERO_REEL
+    ]
 
     def present(name):
-        return (here / name).is_file()
+        return bool(name) and (here / name).is_file()
 
     return {
         "banners": {
-            key: {"src": FEATURE_DIR + f, "alt": alt}
-            for key, (f, alt) in BANNERS.items()
-            if present(f)
+            key: {"src": FEATURE_DIR + b["file"], "alt": b.get("alt", "")}
+            for key, b in banners.items() if present(b.get("file"))
         },
         "hero": [
-            {"src": FEATURE_DIR + f, "alt": alt, "medium": med, "date": date}
-            for f, alt, med, date in HERO_REEL
-            if present(f)
+            {"src": FEATURE_DIR + h["file"], "alt": h.get("alt", ""),
+             "medium": h.get("medium", ""), "date": h.get("date", "")}
+            for h in reel if present(h.get("file"))
         ],
     }
 
@@ -112,5 +117,6 @@ def gallery_index(request):
             "work_count": works.count(),
             "medium_count": works.values("medium").distinct().count(),
             "features": feature_payload(),
+            "site": __import__("gallery.content", fromlist=["content"]).site(),
         },
     )

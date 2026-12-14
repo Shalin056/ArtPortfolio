@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio</title>
+<link rel="icon" type="image/png" href="/static/gallery/logo-light.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1012; --panel:#17181b; --line:#2a2c31; --text:#e9e7e2; --mute:#9a978f;
+  --accent:#ff7a18; --accent2:#2fc8e4; --ok:#5bb97a; --bad:#e06a5a;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Work Sans',system-ui,sans-serif;line-height:1.55;
+     padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 80px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;
+       border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px}
+h1{font-size:21px;font-weight:600;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+.who{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.tab{font-family:var(--mono);font-size:12px;padding:8px 14px;border:1px solid var(--line);
+     border-radius:18px;background:transparent;color:var(--mute);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#180d03}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px;background:var(--panel)}
+legend{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);padding:0 6px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px}
+input[type=text],textarea,select{width:100%;background:#0b0c0e;color:var(--text);border:1px solid var(--line);
+  border-radius:6px;padding:9px 11px;font:inherit;font-size:14px}
+textarea{min-height:92px;resize:vertical;line-height:1.5}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent2);outline-offset:1px}
+.piece{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;background:var(--panel)}
+.piece summary{cursor:pointer;font-size:14px;display:flex;align-items:center;gap:10px}
+.piece summary b{font-weight:500}
+.pill{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--mute)}
+.pill.off{color:var(--bad);border-color:var(--bad)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.row{grid-template-columns:1fr}}
+.bar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 28%);padding:18px 0 10px;
+     display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button.go{background:var(--accent);color:#180d03;border:0;border-radius:6px;padding:11px 20px;
+          font:inherit;font-weight:600;cursor:pointer}
+button.go[disabled]{opacity:.5;cursor:default}
+.msg{font-family:var(--mono);font-size:12px}
+.msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)}
+.hint{font-size:12.5px;color:var(--mute);margin-top:8px}
+.drop{border:1px dashed var(--line);border-radius:8px;padding:18px;text-align:center;color:var(--mute);font-size:13px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}
+.thumbs figure{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#000}
+.thumbs img{width:100%;height:110px;object-fit:contain;display:block}
+.thumbs figcaption{font-family:var(--mono);font-size:10px;color:var(--mute);padding:5px 6px;word-break:break-all}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Shalin <span>Studio</span></h1>
+    <div class="who" id="who">checking who you are…</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-panel="text" aria-selected="true">Page text</button>
+    <button class="tab" role="tab" data-panel="pieces" aria-selected="false">Pieces</button>
+    <button class="tab" role="tab" data-panel="upload" aria-selected="false">Add a drawing</button>
+  </div>
+
+  <section id="panel-text">
+    <fieldset>
+      <legend>Hero</legend>
+      <label for="h_eyebrow">Eyebrow</label><input type="text" id="h_eyebrow">
+      <label for="h_lead">Intro paragraph</label><textarea id="h_lead"></textarea>
+    </fieldset>
+    <fieldset>
+      <legend>About</legend>
+      <label for="a_heading">Heading</label><input type="text" id="a_heading">
+      <label for="a_paras">Paragraphs, one per line</label><textarea id="a_paras" style="min-height:150px"></textarea>
+    </fieldset>
+    <fieldset>
+      <legend>Contact</legend>
+      <div class="row">
+        <div><label for="c_heading">Heading</label><input type="text" id="c_heading"></div>
+        <div><label for="c_email">Email</label><input type="text" id="c_email"></div>
+        <div><label for="c_ig">Instagram URL</label><input type="text" id="c_ig"></div>
+        <div><label for="c_footer">Footer line</label><input type="text" id="c_footer"></div>
+      </div>
+    </fieldset>
+  </section>
+
+  <section id="panel-pieces" hidden>
+    <p class="hint">Drag is not wired up: set the order number to move a piece. Unticking <b>Shown</b> hides it from the site without deleting anything.</p>
+    <div id="pieceList"></div>
+  </section>
+
+  <section id="panel-upload" hidden>
+    <fieldset>
+      <legend>Add a drawing</legend>
+      <div class="drop" id="drop">
+        Drop an image here, or <label for="file" style="display:inline;color:var(--accent2);cursor:pointer;margin:0">choose a file</label>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+      </div>
+      <p class="hint">Images are shrunk to 1800px on the long edge in your browser before they are sent, so a 6MB phone photo arrives as a few hundred KB. Each one is added as a new piece you can then edit under Pieces.</p>
+      <div class="thumbs" id="thumbs"></div>
+    </fieldset>
+  </section>
+
+  <div class="bar">
+    <button class="go" id="save">Save to the site</button>
+    <span class="msg" id="msg"></span>
+  </div>
+  <p class="hint">Saving commits the change to GitHub. The live site rebuilds itself about two minutes later.</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let SITE = null, PIECES = null;
+const NEW_IMAGES = [];   // {path, base64, name}
+
+/* ---------- load current content ---------- */
+async function boot(){
+  try{
+    const [s, p] = await Promise.all([
+      fetch('/content/site.json', {cache:'no-store'}).then(r=>r.json()),
+      fetch('/content/pieces.json', {cache:'no-store'}).then(r=>r.json()),
+    ]);
+    SITE = s; PIECES = p;
+  }catch(e){
+    say('Could not load the current content: ' + e.message, false);
+    return;
+  }
+  $('h_eyebrow').value = SITE.hero?.eyebrow || '';
+  $('h_lead').value = SITE.hero?.lead || '';
+  $('a_heading').value = SITE.about?.heading || '';
+  $('a_paras').value = (SITE.about?.paragraphs || []).join('\n');
+  $('c_heading').value = SITE.contact?.heading || '';
+  $('c_email').value = SITE.contact?.email || '';
+  $('c_ig').value = SITE.contact?.instagram_url || '';
+  $('c_footer').value = SITE.contact?.footer_name || '';
+  drawPieces();
+  whoAmI();
+}
+
+function whoAmI(){
+  // Access puts the signed-in identity here; it is informational only,
+  // the worker checks the token itself before writing anything.
+  fetch('/cdn-cgi/access/get-identity').then(r=>r.ok?r.json():null).then(d=>{
+    $('who').textContent = d?.email ? 'signed in as ' + d.email : 'signed in';
+  }).catch(()=>{ $('who').textContent = 'signed in'; });
+}
+
+function drawPieces(){
+  const host = $('pieceList'); host.innerHTML = '';
+  PIECES.slice().sort((a,b)=>(a.order||0)-(b.order||0)).forEach(p=>{
+    const d = document.createElement('details'); d.className='piece';
+    d.innerHTML = `
+      <summary><b>${esc(p.title)}</b>
+        <span class="pill">${esc(p.section)}</span>
+        <span class="pill ${p.published===false?'off':''}">${p.published===false?'hidden':'shown'}</span>
+      </summary>
+      <label>Title</label><input type="text" data-k="title">
+      <div class="row">
+        <div><label>Date shown</label><input type="text" data-k="date"></div>
+        <div><label>Order</label><input type="text" data-k="order" inputmode="numeric"></div>
+        <div><label>Section</label><select data-k="section">
+          <option value="design">design</option><option value="studies">studies</option><option value="rendered">rendered</option>
+        </select></div>
+        <div><label>Shown on the site</label><select data-k="published">
+          <option value="yes">yes</option><option value="no">no</option>
+        </select></div>
+      </div>
+      <label>Caption</label><textarea data-k="desc"></textarea>
+      <label>Description for screen readers</label><textarea data-k="alt"></textarea>`;
+    d.querySelector('[data-k=title]').value = p.title || '';
+    d.querySelector('[data-k=date]').value = p.date || '';
+    d.querySelector('[data-k=order]').value = p.order ?? '';
+    d.querySelector('[data-k=section]').value = p.section || 'rendered';
+    d.querySelector('[data-k=published]').value = p.published === false ? 'no' : 'yes';
+    d.querySelector('[data-k=desc]').value = p.desc || '';
+    d.querySelector('[data-k=alt]').value = p.alt || '';
+    d.dataset.slug = p.slug;
+    host.appendChild(d);
+  });
+}
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected', String(x===t)));
+  ['text','pieces','upload'].forEach(n=>{ $('panel-'+n).hidden = (n !== t.dataset.panel); });
+}));
+
+/* ---------- image intake ---------- */
+function slugify(name){
+  return name.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9]+/g,'-')
+             .replace(/^-|-$/g,'').slice(0,40) || 'drawing';
+}
+async function shrink(file, max = 1800){
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width*scale), h = Math.round(bmp.height*scale);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86));
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let bin = ''; for (const b of buf) bin += String.fromCharCode(b);
+  return { base64: btoa(bin), bytes: buf.length, w, h, url: URL.createObjectURL(blob) };
+}
+async function intake(files){
+  for (const f of files){
+    if (!f.type.startsWith('image/')) continue;
+    const slug = slugify(f.name);
+    const out = await shrink(f);
+    const path = `seed_images/portfolio/${slug}.jpg`;
+    NEW_IMAGES.push({ path, base64: out.base64, slug });
+    PIECES.push({ slug, file: `${slug}.jpg`, section:'rendered',
+      title:`Shalin Bhavsar ${slug.replace(/-/g,' ')}`, medium:'graphite', date:'',
+      alt:'', desc:'', portrait:false, published:false,
+      order:(Math.max(0,...PIECES.map(p=>p.order||0))+1) });
+    const fig = document.createElement('figure');
+    fig.innerHTML = `<img src="${out.url}" alt=""><figcaption>${esc(path)}<br>${Math.round(out.bytes/1024)} KB</figcaption>`;
+    $('thumbs').appendChild(fig);
+  }
+  drawPieces();
+  say(`${NEW_IMAGES.length} image(s) ready. They are added hidden: fill in the details under Pieces, then tick Shown.`, true);
+}
+$('file').addEventListener('change', e => intake(e.target.files));
+const drop = $('drop');
+['dragover','dragenter'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.style.borderColor='var(--accent2)';}));
+['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.style.borderColor='';}));
+drop.addEventListener('drop', e => intake(e.dataTransfer.files));
+
+/* ---------- save ---------- */
+function collect(){
+  SITE.hero = SITE.hero || {};
+  SITE.hero.eyebrow = $('h_eyebrow').value.trim();
+  SITE.hero.lead = $('h_lead').value.trim();
+  SITE.about = SITE.about || {};
+  SITE.about.heading = $('a_heading').value.trim();
+  SITE.about.paragraphs = $('a_paras').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  SITE.contact = SITE.contact || {};
+  SITE.contact.heading = $('c_heading').value.trim();
+  SITE.contact.email = $('c_email').value.trim();
+  SITE.contact.instagram_url = $('c_ig').value.trim();
+  SITE.contact.footer_name = $('c_footer').value.trim();
+
+  const bySlug = Object.fromEntries(PIECES.map(p=>[p.slug,p]));
+  document.querySelectorAll('.piece').forEach(d=>{
+    const p = bySlug[d.dataset.slug]; if(!p) return;
+    const g = k => d.querySelector(`[data-k=${k}]`).value;
+    p.title = g('title').trim(); p.date = g('date').trim();
+    p.section = g('section'); p.published = g('published') === 'yes';
+    p.desc = g('desc').trim(); p.alt = g('alt').trim();
+    const n = parseInt(g('order'), 10); if(!Number.isNaN(n)) p.order = n;
+  });
+}
+function utf8b64(s){
+  const bytes = new TextEncoder().encode(s);
+  let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+const say = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'bad'); };
+
+$('save').addEventListener('click', async () => {
+  const btn = $('save'); btn.disabled = true; say('saving…', true);
+  try{
+    collect();
+    const files = [
+      { path:'content/site.json',  base64: utf8b64(JSON.stringify(SITE, null, 2) + '\n') },
+      { path:'content/pieces.json', base64: utf8b64(JSON.stringify(PIECES, null, 2) + '\n') },
+      ...NEW_IMAGES.map(i => ({ path:i.path, base64:i.base64 })),
+    ];
+    const res = await fetch('/api/save', {
+      method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({ files, message:'Update content from the studio' }),
+    });
+    const body = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(body.detail || body.error || ('HTTP ' + res.status));
+    NEW_IMAGES.length = 0;
+    say(`Saved ${body.written?.length ?? files.length} file(s). The site rebuilds in about two minutes.`, true);
+  }catch(e){
+    say('Not saved: ' + e.message, false);
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+boot();
+</script>
+</body>
+</html>

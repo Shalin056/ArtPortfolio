@@ -1,0 +1,123 @@
+{
+  "hero": {
+    "eyebrow": "CHARACTER & COSTUME DESIGN · TRADITIONAL MEDIA",
+    "headline_a": "Graphite, ink,",
+    "headline_em": "and whatever",
+    "headline_b": "the page needs.",
+    "lead": "I'm Shalin Bhavsar and I design characters and costume by hand. I build the figure in blue pencil, resolve it in graphite or ink, and leave colour till last. Nobody taught me this. I worked it out a page at a time."
+  },
+  "sections": {
+    "design": {
+      "title": "Character & costume design",
+      "blurb": ""
+    },
+    "studies": {
+      "title": "Studies & process",
+      "blurb": ""
+    },
+    "rendered": {
+      "title": "Rendered character work",
+      "blurb": ""
+    }
+  },
+  "about": {
+    "heading": "About",
+    "paragraphs": [
+      "I never took a class. What I know came from filling pages and paying attention to what went wrong on the last one. I design costume and armour from the body out: how a plate sits so it follows the deltoid, where a seam has to break so the arm can still move, whether the silhouette holds when you step back from it.",
+      "The rest of my week is machine learning and data science. This is the part that happens on paper."
+    ],
+    "stats": [
+      {
+        "num": "",
+        "label": "PIECES SHOWN",
+        "auto": "work_count"
+      },
+      {
+        "num": "2022",
+        "label": "STARTED SHARING WORK"
+      },
+      {
+        "num": "",
+        "label": "MEDIUMS USED",
+        "auto": "medium_count"
+      },
+      {
+        "num": "0",
+        "label": "FORMAL LESSONS"
+      }
+    ]
+  },
+  "contact": {
+    "heading": "Contact",
+    "email": "shalin03bhavsar@gmail.com",
+    "instagram_url": "https://www.instagram.com/shaalin0203/",
+    "instagram_label": "Instagram",
+    "footer_name": "Shalin Bhavsar: Pencil & Ink"
+  },
+  "features": {
+    "banners": {
+      "design": {
+        "file": "design.jpg",
+        "alt": "Ink design sheet of a knight with the helmet, shoulder plates, neck piece and body armour drawn separately and labelled"
+      },
+      "studies": {
+        "file": "studies.jpg",
+        "alt": "Sketchbook page of two dozen graphite head studies, masked and unmasked, across different ages and builds"
+      },
+      "rendered": {
+        "file": "rendered.jpg",
+        "alt": "Graphite drawing of a heavily armoured figure seated on a stone throne, flanked by guards"
+      },
+      "graphite": {
+        "file": "graphite.jpg",
+        "alt": "Graphite portrait split down the centre: one half an open face, the other the same head inside a cowl"
+      },
+      "ink": {
+        "file": "ink.jpg",
+        "alt": "Ink study of a lion standing in profile, the mane built in dense hatching"
+      },
+      "colour": {
+        "file": "colour.jpg",
+        "alt": "Colour drawing of four costumed figures in blue standing together, one of them rocky and orange"
+      }
+    },
+    "hero_reel": [
+      {
+        "file": "hero1.jpg",
+        "alt": "Graphite portrait of a masked soldier in a winged helm, the suit scaled and panelled below",
+        "medium": "Graphite",
+        "date": "March 2024"
+      },
+      {
+        "file": "hero2.jpg",
+        "alt": "Graphite drawing of a clawed figure lunging forward, blades catching the light",
+        "medium": "Graphite",
+        "date": "June 2024"
+      },
+      {
+        "file": "hero3.jpg",
+        "alt": "Inked acrobatic figure crouched mid-turn, tail curling behind, holding a curved sword",
+        "medium": "Ink",
+        "date": "February 2026"
+      },
+      {
+        "file": "hero4.jpg",
+        "alt": "Painted figure of an armoured woman in red and blue leaning on a stone ledge",
+        "medium": "Coloured pencil",
+        "date": "November 2025"
+      },
+      {
+        "file": "hero5.jpg",
+        "alt": "Ink lineup of five creature designs standing together at one scale",
+        "medium": "Ink",
+        "date": "March 2026"
+      },
+      {
+        "file": "hero6.jpg",
+        "alt": "Graphite likeness of a caped figure facing the viewer, chest emblem catching the light",
+        "medium": "Graphite",
+        "date": "March 2024"
+      }
+    ]
+  }
+}

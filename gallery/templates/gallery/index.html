@@ -64,9 +64,9 @@
   </div>
   <div class="hero-inner">
     <div>
-      <div class="eyebrow mono">CHARACTER &amp; COSTUME DESIGN · TRADITIONAL MEDIA</div>
+      <div class="eyebrow mono">{{ site.hero.eyebrow }}</div>
       <h1>Graphite, ink,<br> and <em>whatever</em><br> the page needs.</h1>
-      <p class="lead">I'm Shalin Bhavsar and I design characters and costume by hand. I build the figure in blue pencil, resolve it in graphite or ink, and leave colour till last. Nobody taught me this. I worked it out a page at a time.</p>
+      <p class="lead">{{ site.hero.lead }}</p>
       <div class="hero-cta">
         <a href="#work" class="btn btn-primary">View the work</a>
         <a href="#about" class="btn btn-ghost">About the artist</a>
@@ -118,9 +118,9 @@
 <section id="about" class="about">
   <div class="about-inner">
     <div>
-      <h2>About</h2>
-      <p>I never took a class. What I know came from filling pages and paying attention to what went wrong on the last one. I design costume and armour from the body out: how a plate sits so it follows the deltoid, where a seam has to break so the arm can still move, whether the silhouette holds when you step back from it.</p>
-      <p>The rest of my week is machine learning and data science. This is the part that happens on paper.</p>
+      <h2>{{ site.about.heading }}</h2>
+      {% for para in site.about.paragraphs %}<p>{{ para }}</p>
+      {% endfor %}
     </div>
     <div class="stat-grid">
       <div class="stat"><div class="num">{{ work_count }}</div><div class="lbl mono">PIECES SHOWN</div></div>
@@ -134,16 +134,16 @@
 <footer id="contact">
   <div class="wrap">
     <div class="contact-row">
-      <h2>Contact</h2>
+      <h2>{{ site.contact.heading }}</h2>
       <div class="contact-links">
-        <a href="mailto:shalin03bhavsar@gmail.com">
+        <a href="mailto:{{ site.contact.email }}">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
             <path d="M3.2 6.2 12 12.6l8.8-6.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>shalin03bhavsar@gmail.com</span>
+          <span>{{ site.contact.email }}</span>
         </a>
-        <a href="https://www.instagram.com/shaalin0203/" target="_blank" rel="noopener">
+        <a href="{{ site.contact.instagram_url }}" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <rect x="2.8" y="2.8" width="18.4" height="18.4" rx="5.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
             <circle cx="12" cy="12" r="4.3" fill="none" stroke="currentColor" stroke-width="1.7"/>
@@ -154,7 +154,7 @@
       </div>
     </div>
     <div class="foot-bottom">
-      <span>Shalin Bhavsar: Pencil &amp; Ink</span>
+      <span>{{ site.contact.footer_name }}</span>
     </div>
   </div>
 </footer>

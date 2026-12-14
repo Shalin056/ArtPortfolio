@@ -67,6 +67,7 @@ class Command(BaseCommand):
         (out / "404.html").write_text(html, encoding="utf-8")
 
         self._write_headers(out, html)
+        self._copy_studio(out)
 
         static_files = self._copy(Path(settings.STATIC_ROOT), out / "static")
         media_files = self._copy(Path(settings.MEDIA_ROOT), out / "media")
@@ -77,6 +78,36 @@ class Command(BaseCommand):
             f"{static_files} static file(s), {media_files} media file(s), "
             f"{size / 1e6:.1f} MB total."
         ))
+
+    def _copy_studio(self, out):
+        """Ship the studio, the worker, and the content the studio reads.
+
+        The worker intercepts /api/save only; every other path falls through
+        to the static files, so the public site is unchanged by its presence.
+        Cloudflare Access is what keeps /studio private, and the worker
+        re-checks the token before it writes anything.
+        """
+        root = Path(settings.BASE_DIR)
+        pairs = [
+            (root / "deploy" / "studio.html", out / "studio" / "index.html"),
+            (root / "deploy" / "_worker.js", out / "_worker.js"),
+        ]
+        for src, dst in pairs:
+            if not src.is_file():
+                self.stdout.write(self.style.WARNING(f"  missing, not shipped: {src.name}"))
+                continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+
+        content_src = root / "content"
+        if content_src.is_dir():
+            dst = out / "content"
+            dst.mkdir(parents=True, exist_ok=True)
+            n = 0
+            for f in content_src.glob("*.json"):
+                shutil.copy2(f, dst / f.name)
+                n += 1
+            self.stdout.write(f"  studio shipped, {n} content file(s) published")
 
     def _write_headers(self, out, html):
         """Security headers for the host to send with every response.
@@ -124,6 +155,40 @@ class Command(BaseCommand):
             "/media/*",
             "  Cache-Control: public, max-age=31536000, immutable",
         ]
+        studio = Path(settings.BASE_DIR) / "deploy" / "studio.html"
+        if studio.is_file():
+            # The studio is a separate document with its own inline script and
+            # style. Without a policy of its own the site-wide one blocks both,
+            # and the editor loads as an unstyled page that does nothing.
+            doc = studio.read_text(encoding="utf-8")
+            s_hashes = " ".join(
+                "'sha256-" + base64.b64encode(hashlib.sha256(b.encode()).digest()).decode() + "'"
+                for b in re.findall(r"<script[^>]*>(.*?)</script>", doc, re.S) if b.strip()
+            )
+            t_hashes = " ".join(
+                "'sha256-" + base64.b64encode(hashlib.sha256(b.encode()).digest()).decode() + "'"
+                for b in re.findall(r"<style[^>]*>(.*?)</style>", doc, re.S) if b.strip()
+            )
+            studio_csp = (
+                "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; "
+                "form-action 'none'; img-src 'self' data: blob:; "
+                f"style-src 'self' {t_hashes} https://fonts.googleapis.com; "
+                "font-src 'self' https://fonts.gstatic.com; "
+                f"script-src 'self' {s_hashes}; connect-src 'self'; upgrade-insecure-requests"
+            )
+            lines += [
+                "",
+                "# The editor: its own inline script and style, and never cached.",
+                "/studio/*",
+                f"  Content-Security-Policy: {studio_csp}",
+                "  Cache-Control: no-store",
+                "  X-Robots-Tag: noindex, nofollow",
+                "",
+                "# Content the editor reads; must not be served stale.",
+                "/content/*",
+                "  Cache-Control: no-store",
+            ]
+
         (out / "_headers").write_text("\n".join(lines) + "\n", encoding="utf-8")
         n = sum(1 for b in blocks if b.strip())
         self.stdout.write(f"  _headers written ({n} inline script hash(es))")
