@@ -5,7 +5,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Shalin Bhavsar: Pencil & Ink</title>
-<meta name="description" content="Portfolio of self-taught pencil and ink artist Shalin Bhavsar.">
+<meta name="description" content="{{ site.meta.description|default:'Portfolio of self-taught pencil and ink artist Shalin Bhavsar.' }}">
+
+{# Link previews. None of this is visible on the page: it is what Instagram,
+   WhatsApp, LinkedIn, Discord, iMessage and Slack read when someone pastes
+   the link, to decide whether to draw a card or print a bare URL. The image
+   URL has to be absolute, which is why base_url exists. #}
+<link rel="canonical" href="{{ site.meta.base_url }}/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shalin Bhavsar">
+<meta property="og:url" content="{{ site.meta.base_url }}/">
+<meta property="og:title" content="{{ site.meta.title }}">
+<meta property="og:description" content="{{ site.meta.description }}">
+<meta property="og:image" content="{{ site.meta.base_url }}{% static 'gallery/og-card.jpg' %}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ site.meta.image_alt }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ site.meta.title }}">
+<meta name="twitter:description" content="{{ site.meta.description }}">
+<meta name="twitter:image" content="{{ site.meta.base_url }}{% static 'gallery/og-card.jpg' %}">
+<meta name="twitter:image:alt" content="{{ site.meta.image_alt }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
