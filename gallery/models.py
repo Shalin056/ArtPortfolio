@@ -9,6 +9,12 @@ class Artwork(models.Model):
         COL_ERASE = "col-erase", "Col-erase pencil"
         COLOURED_PENCIL = "coloured-pencil", "Coloured pencil"
         ACRYLIC = "acrylic", "Acrylic"
+        MARKER = "marker", "Alcohol marker"
+        # Kept distinct from MARKER rather than folded into MIXED: the
+        # figure is drawn and rendered by hand in marker, and only the
+        # background and glow are digital. A studio hiring for traditional
+        # work should be able to tell which part of the page was drawn.
+        MARKER_DIGITAL = "marker-digital", "Alcohol marker, digital colour"
         MIXED = "mixed", "Mixed media"
 
     class Section(models.TextChoices):
@@ -78,7 +84,9 @@ class Artwork(models.Model):
         tags = [self.medium, self.section]
         if self.is_portrait:
             tags.append("portrait")
-        if self.medium in {self.Medium.COL_ERASE, self.Medium.COLOURED_PENCIL, self.Medium.ACRYLIC}:
+        if self.medium in {self.Medium.COL_ERASE, self.Medium.COLOURED_PENCIL,
+                           self.Medium.ACRYLIC, self.Medium.MARKER,
+                           self.Medium.MARKER_DIGITAL}:
             tags.append("colour")
         return tags
 

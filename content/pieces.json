@@ -596,5 +596,31 @@
     "portrait": true,
     "published": true,
     "order": 46
+  },
+  {
+    "slug": "ironspider-marker",
+    "file": "ironspider-marker.jpg",
+    "section": "rendered",
+    "title": "Shalin Bhavsar Iron Spider #47 Marker",
+    "medium": "marker",
+    "date": "December 2026",
+    "alt": "Iron Spider crouched on a low plinth, rendered in red and gold alcohol marker with blue rim light",
+    "desc": "Ohuhu alcohol marker on paper. Crouched weight on the balls of the feet, the armour read as flat colour planes first and the rim light laid in last.",
+    "portrait": true,
+    "published": true,
+    "order": 47
+  },
+  {
+    "slug": "captain-marvel-cosmic",
+    "file": "captain-marvel-cosmic.jpg",
+    "section": "rendered",
+    "title": "Shalin Bhavsar Captain Marvel #48 Marker",
+    "medium": "marker-digital",
+    "date": "December 2026",
+    "alt": "Captain Marvel braced on a rock firing an energy blast, against a purple and magenta nebula",
+    "desc": "Figure drawn and rendered in Ohuhu alcohol marker, then cut out and set against a nebula painted digitally in PenUp.",
+    "portrait": true,
+    "published": true,
+    "order": 48
   }
 ]
