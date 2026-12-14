@@ -26,7 +26,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
-from django.test import Client
+from django.test import Client, override_settings
 
 
 class Command(BaseCommand):
@@ -225,13 +225,22 @@ class Command(BaseCommand):
         return f"\n<!-- build {sha[:12] or 'unknown'} at {when} -->\n"
 
     def _render(self, host):
-        response = Client(headers={"host": host}).get("/")
-        if response.status_code != 200:
-            raise RuntimeError(
-                f"The homepage returned {response.status_code}, not 200. "
-                f"If this is 400, add {host!r} to ALLOWED_HOSTS."
-            )
-        html = response.content.decode("utf-8")
+        # Render with DEBUG off. This is not a tidiness point: Django's
+        # hashed-filename storage deliberately returns the PLAIN name while
+        # DEBUG is on, so a build with DEBUG left at its default emitted
+        # <link href="static/gallery/site.css"> and then the headers told
+        # browsers to keep that URL for a year as immutable. The result was
+        # a site whose stylesheet could never be updated for anyone who had
+        # already visited. With DEBUG off the tag resolves to the hashed
+        # name, which is what makes the long cache safe.
+        with override_settings(DEBUG=False):
+            response = Client(headers={"host": host}).get("/")
+            if response.status_code != 200:
+                raise RuntimeError(
+                    f"The homepage returned {response.status_code}, not 200. "
+                    f"If this is 400, add {host!r} to ALLOWED_HOSTS."
+                )
+            html = response.content.decode("utf-8")
 
         # The serializer builds absolute image URLs from the request, which
         # would bake the build machine's hostname into the page. Strip the
