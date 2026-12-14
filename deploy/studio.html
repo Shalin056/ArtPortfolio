@@ -64,6 +64,20 @@ button.go[disabled]{opacity:.5;cursor:default}
     <div class="who" id="who">checking who you are…</div>
   </header>
 
+  <section id="gate">
+    <fieldset>
+      <legend>Sign in</legend>
+      <label for="pass">Passphrase</label>
+      <input type="password" id="pass" autocomplete="current-password" autofocus>
+      <div class="bar" style="position:static;background:none;padding-top:14px">
+        <button class="go" id="signin">Sign in</button>
+        <span class="msg" id="gatemsg"></span>
+      </div>
+      <p class="hint">The passphrase is checked on the server and never stored in this browser. A successful sign-in lasts eight hours.</p>
+    </fieldset>
+  </section>
+
+  <div id="editor" hidden>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-panel="text" aria-selected="true">Page text</button>
     <button class="tab" role="tab" data-panel="pieces" aria-selected="false">Pieces</button>
@@ -114,6 +128,7 @@ button.go[disabled]{opacity:.5;cursor:default}
     <span class="msg" id="msg"></span>
   </div>
   <p class="hint">Saving commits the change to GitHub. The live site rebuilds itself about two minutes later.</p>
+  </div>
 </div>
 
 <script>
@@ -142,15 +157,6 @@ async function boot(){
   $('c_ig').value = SITE.contact?.instagram_url || '';
   $('c_footer').value = SITE.contact?.footer_name || '';
   drawPieces();
-  whoAmI();
-}
-
-function whoAmI(){
-  // Access puts the signed-in identity here; it is informational only,
-  // the worker checks the token itself before writing anything.
-  fetch('/cdn-cgi/access/get-identity').then(r=>r.ok?r.json():null).then(d=>{
-    $('who').textContent = d?.email ? 'signed in as ' + d.email : 'signed in';
-  }).catch(()=>{ $('who').textContent = 'signed in'; });
 }
 
 function drawPieces(){
@@ -289,7 +295,43 @@ $('save').addEventListener('click', async () => {
   }
 });
 
-boot();
+async function gateCheck(){
+  let signedIn = false;
+  try{
+    const r = await fetch('/api/me', {cache:'no-store'});
+    signedIn = r.ok && (await r.json()).signedIn === true;
+  }catch(e){ /* treat any failure as signed out */ }
+  document.getElementById('gate').hidden = signedIn;
+  document.getElementById('editor').hidden = !signedIn;
+  document.getElementById('who').textContent = signedIn ? 'signed in' : 'not signed in';
+  if(signedIn) boot();
+  return signedIn;
+}
+
+async function signIn(){
+  const btn = document.getElementById('signin');
+  const m = document.getElementById('gatemsg');
+  btn.disabled = true; m.textContent = 'checking…'; m.className = 'msg';
+  try{
+    const res = await fetch('/api/login', {
+      method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({ pass: document.getElementById('pass').value }),
+    });
+    const body = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
+    document.getElementById('pass').value = '';
+    m.textContent = ''; 
+    await gateCheck();
+  }catch(e){
+    m.textContent = e.message; m.className = 'msg bad';
+  }finally{
+    btn.disabled = false;
+  }
+}
+document.getElementById('signin').addEventListener('click', signIn);
+document.getElementById('pass').addEventListener('keydown', e => { if(e.key === 'Enter') signIn(); });
+
+gateCheck();
 </script>
 </body>
 </html>

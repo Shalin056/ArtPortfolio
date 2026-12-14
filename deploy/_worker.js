@@ -3,104 +3,112 @@
  *
  * Everything except /api/* is served straight from the uploaded files, so
  * the public site stays what it was: static assets on a CDN with no write
- * path. /api/save is the single exception, and it is guarded twice.
+ * path. The API is the single exception, and it is the only thing here
+ * that can change anything.
  *
- * First guard: Cloudflare Access sits in front of /studio and /api, so an
- * unauthenticated request never arrives. Second guard: this worker verifies
- * the Access JWT itself, against the signing keys of your team and the
- * audience tag of your application. The second guard matters because the
- * first is a configuration someone could switch off by mistake; without a
- * valid, correctly scoped token this code refuses to write regardless.
+ * Auth is a passphrase, deliberately not a third-party identity provider:
+ * Cloudflare Access requires a card on file with standing authorisation to
+ * charge for overage, and this project is meant to have nothing attached
+ * to it that can bill.
  *
- * The GitHub token never reaches the browser. It lives as an encrypted
- * environment variable and is only ever used here, server side.
+ * What that costs in strength is handled where it can be:
+ *   - the passphrase is never stored, only a PBKDF2 hash of it, so the
+ *     stored value is useless even to someone reading the dashboard;
+ *   - comparison is constant time, so timing says nothing about how much
+ *     of a guess was right;
+ *   - a wrong answer is slowed down, which makes online guessing hopeless
+ *     against a long passphrase;
+ *   - success issues a short-lived signed cookie, so the passphrase is
+ *     sent once rather than on every save.
  *
- * Required environment variables:
- *   CF_ACCESS_TEAM_DOMAIN   yourteam.cloudflareaccess.com
- *   CF_ACCESS_AUD           the Access application's AUD tag
- *   GITHUB_TOKEN            fine-grained PAT, Contents read+write, this repo only
- *   GITHUB_REPO             Shalin056/ArtPortfolio
- *   GITHUB_BRANCH           main
- *   ALLOWED_EMAIL           the one address permitted to write
+ * Environment variables:
+ *   STUDIO_PASS_HASH       pbkdf2$<iterations>$<salt b64>$<hash b64>
+ *   STUDIO_COOKIE_SECRET   long random string, used to sign the session
+ *   GITHUB_TOKEN           fine-grained PAT, Contents read+write, this repo
+ *   GITHUB_REPO            Shalin056/ArtPortfolio
+ *   GITHUB_BRANCH          main
  */
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
+const SESSION_HOURS = 8;
+const COOKIE = "studio_session";
 
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
+const json = (body, status = 200, extra = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extra } });
+
+const enc = new TextEncoder();
+const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/** Constant time: never return early on the first differing byte. */
+function sameBytes(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
 }
 
-/* ---------- Access token verification ---------------------------------- */
+/* ---------- passphrase ------------------------------------------------- */
 
-function b64urlToBytes(s) {
-  const pad = "=".repeat((4 - (s.length % 4)) % 4);
-  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
-  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+async function passphraseOk(pass, stored) {
+  // stored looks like pbkdf2$210000$<salt>$<hash>
+  const parts = String(stored || "").split("$");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
+  const iterations = parseInt(parts[1], 10);
+  if (!Number.isFinite(iterations) || iterations < 1000) return false;
+
+  const salt = unb64(parts[2]);
+  const expected = unb64(parts[3]);
+  const key = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations, hash: "SHA-256" }, key, expected.length * 8
+  );
+  return sameBytes(new Uint8Array(bits), expected);
 }
 
-let keyCache = { at: 0, keys: null };
+/* ---------- session cookie --------------------------------------------- */
 
-async function signingKeys(teamDomain) {
-  // Cached for five minutes: Access rotates keys, and fetching per request
-  // would add a round trip to every save.
-  if (keyCache.keys && Date.now() - keyCache.at < 300000) return keyCache.keys;
-  const res = await fetch(`https://${teamDomain}/cdn-cgi/access/certs`);
-  if (!res.ok) throw new Error("could not fetch Access signing keys");
-  const { keys } = await res.json();
-  keyCache = { at: Date.now(), keys };
-  return keys;
-}
-
-async function verifyAccessJwt(request, env) {
-  const token =
-    request.headers.get("Cf-Access-Jwt-Assertion") ||
-    (request.headers.get("Cookie") || "").match(/CF_Authorization=([^;]+)/)?.[1];
-  if (!token) return { ok: false, why: "no Access token on the request" };
-
-  const [h, p, sig] = token.split(".");
-  if (!h || !p || !sig) return { ok: false, why: "malformed token" };
-
-  let header, payload;
-  try {
-    header = JSON.parse(new TextDecoder().decode(b64urlToBytes(h)));
-    payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(p)));
-  } catch {
-    return { ok: false, why: "token did not parse" };
-  }
-
-  const keys = await signingKeys(env.CF_ACCESS_TEAM_DOMAIN);
-  const jwk = keys.find((k) => k.kid === header.kid);
-  if (!jwk) return { ok: false, why: "token signed by an unknown key" };
-
+async function hmac(secret, data) {
   const key = await crypto.subtle.importKey(
-    "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+    "raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
   );
-  const signed = new TextEncoder().encode(`${h}.${p}`);
-  const valid = await crypto.subtle.verify(
-    "RSASSA-PKCS1-v1_5", key, b64urlToBytes(sig), signed
-  );
-  if (!valid) return { ok: false, why: "signature did not verify" };
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(data)));
+}
 
-  const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && payload.exp < now) return { ok: false, why: "token expired" };
-  if (payload.nbf && payload.nbf > now) return { ok: false, why: "token not yet valid" };
+async function mintSession(env) {
+  const exp = Date.now() + SESSION_HOURS * 3600 * 1000;
+  const body = String(exp);
+  const sig = b64(await hmac(env.STUDIO_COOKIE_SECRET, body));
+  return `${body}.${sig}`;
+}
 
-  // The audience tag ties the token to this specific Access application. A
-  // valid token for some other app in the same account must not work here.
-  const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-  if (!aud.includes(env.CF_ACCESS_AUD)) return { ok: false, why: "token is for another application" };
+async function sessionOk(request, env) {
+  if (!env.STUDIO_COOKIE_SECRET || !env.STUDIO_PASS_HASH) return false;  // not configured: closed
+  const raw = (request.headers.get("Cookie") || "").match(
+    new RegExp(`${COOKIE}=([^;]+)`)
+  )?.[1];
+  if (!raw) return false;
+  const [body, sig] = decodeURIComponent(raw).split(".");
+  if (!body || !sig) return false;
+  const want = await hmac(env.STUDIO_COOKIE_SECRET, body);
+  let got;
+  try { got = unb64(sig); } catch { return false; }
+  if (!sameBytes(got, want)) return false;
+  const exp = parseInt(body, 10);
+  return Number.isFinite(exp) && exp > Date.now();
+}
 
-  const email = (payload.email || "").toLowerCase();
-  const allowed = (env.ALLOWED_EMAIL || "").toLowerCase();
-  if (!allowed || email !== allowed) return { ok: false, why: "this account may not write" };
-
-  return { ok: true, email };
+function cookieHeader(value, maxAgeSeconds) {
+  // HttpOnly so script cannot read it, Secure so it never leaves over
+  // plain HTTP, SameSite=Strict so another site cannot make the browser
+  // use it. Scoped to the API and the editor rather than the whole site.
+  return `${COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAgeSeconds}`;
 }
 
 /* ---------- GitHub ------------------------------------------------------ */
 
 async function gh(env, path, init = {}) {
-  const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}${path}`, {
+  return fetch(`https://api.github.com/repos/${env.GITHUB_REPO}${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${env.GITHUB_TOKEN}`,
@@ -109,107 +117,103 @@ async function gh(env, path, init = {}) {
       ...(init.headers || {}),
     },
   });
-  return res;
-}
-
-async function currentSha(env, path) {
-  const res = await gh(env, `/contents/${encodeURI(path)}?ref=${env.GITHUB_BRANCH}`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`GitHub read failed for ${path}: ${res.status}`);
-  const body = await res.json();
-  return body.sha;
 }
 
 async function commitFile(env, { path, base64, message }) {
   // Send the blob's current sha so a concurrent change is rejected rather
   // than silently overwritten.
-  const sha = await currentSha(env, path);
+  const head = await gh(env, `/contents/${encodeURI(path)}?ref=${env.GITHUB_BRANCH}`);
+  let sha = null;
+  if (head.ok) sha = (await head.json()).sha;
+  else if (head.status !== 404) throw new Error(`GitHub read failed for ${path}: ${head.status}`);
+
   const res = await gh(env, `/contents/${encodeURI(path)}`, {
     method: "PUT",
-    body: JSON.stringify({
-      message,
-      content: base64,
-      branch: env.GITHUB_BRANCH,
-      ...(sha ? { sha } : {}),
-    }),
+    body: JSON.stringify({ message, content: base64, branch: env.GITHUB_BRANCH, ...(sha ? { sha } : {}) }),
   });
-  if (!res.ok) {
-    throw new Error(`GitHub write failed for ${path}: ${res.status} ${await res.text()}`);
-  }
-  const body = await res.json();
-  return body.commit?.sha;
+  if (!res.ok) throw new Error(`GitHub write failed for ${path}: ${res.status} ${await res.text()}`);
+  return (await res.json()).commit?.sha;
 }
 
 /* ---------- routing ----------------------------------------------------- */
 
-const MAX_BYTES = 6 * 1024 * 1024;          // one request, all files
+const MAX_BYTES = 6 * 1024 * 1024;
 const ALLOWED = [/^content\/[a-z0-9_-]+\.json$/, /^seed_images\/portfolio\/[a-z0-9._-]+$/];
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
 
-    const guarded = url.pathname === "/api/save" || url.pathname.startsWith("/studio");
-    if (!guarded) {
-      return env.ASSETS.fetch(request);       // everything else: plain static file
+    if (url.pathname === "/api/me") {
+      return json({ signedIn: await sessionOk(request, env) });
     }
 
-    // Fail closed. If Access is not configured yet, or the token is missing
-    // or wrong, the editor does not exist as far as the internet is
-    // concerned: a 404, not a login prompt and not a blank form.
-    const gate = await verifyAccessJwt(request, env).catch((e) => ({ ok: false, why: e.message }));
-    if (!gate.ok) {
-      if (url.pathname.startsWith("/studio")) return new Response("Not found", { status: 404 });
-      return json({ error: "not allowed", detail: gate.why }, 403);
-    }
-    if (url.pathname.startsWith("/studio")) return env.ASSETS.fetch(request);
-
-    if (request.method !== "POST") return json({ error: "POST only" }, 405);
-
-    const auth = gate;
-
-    let payload;
-    try {
-      payload = await request.json();
-    } catch {
-      return json({ error: "body was not JSON" }, 400);
-    }
-    const files = Array.isArray(payload.files) ? payload.files : [];
-    if (!files.length) return json({ error: "nothing to save" }, 400);
-
-    let total = 0;
-    for (const f of files) {
-      if (typeof f.path !== "string" || typeof f.base64 !== "string") {
-        return json({ error: "each file needs a path and base64" }, 400);
+    if (url.pathname === "/api/login") {
+      if (request.method !== "POST") return json({ error: "POST only" }, 405);
+      if (!env.STUDIO_PASS_HASH || !env.STUDIO_COOKIE_SECRET) {
+        return json({ error: "the studio is not set up yet" }, 503);
       }
-      // Writes are confined to the content files and the image folder, so a
-      // bug or a crafted request cannot reach the workflow or the app code.
-      if (!ALLOWED.some((re) => re.test(f.path))) {
-        return json({ error: `path not writable: ${f.path}` }, 400);
+      const { pass } = await request.json().catch(() => ({}));
+      const ok = typeof pass === "string" && pass.length > 0 &&
+                 await passphraseOk(pass, env.STUDIO_PASS_HASH);
+      if (!ok) {
+        // Slow every wrong answer. Against a long passphrase this makes
+        // online guessing pointless, and the message says nothing useful.
+        await new Promise((r) => setTimeout(r, 1200));
+        return json({ error: "wrong passphrase" }, 401);
       }
-      total += f.base64.length * 0.75;
+      return json({ ok: true }, 200, { "Set-Cookie": cookieHeader(await mintSession(env), SESSION_HOURS * 3600) });
     }
-    if (total > MAX_BYTES) return json({ error: "too much in one save" }, 413);
 
-    const message =
-      (typeof payload.message === "string" && payload.message.trim().slice(0, 72)) ||
-      "Update content from the studio";
+    if (url.pathname === "/api/logout") {
+      return json({ ok: true }, 200, { "Set-Cookie": cookieHeader("", 0) });
+    }
 
-    const written = [];
-    try {
+    if (url.pathname === "/api/save") {
+      if (request.method !== "POST") return json({ error: "POST only" }, 405);
+      if (!(await sessionOk(request, env))) return json({ error: "not signed in" }, 401);
+
+      let payload;
+      try { payload = await request.json(); }
+      catch { return json({ error: "body was not JSON" }, 400); }
+
+      const files = Array.isArray(payload.files) ? payload.files : [];
+      if (!files.length) return json({ error: "nothing to save" }, 400);
+
+      let total = 0;
       for (const f of files) {
-        const sha = await commitFile(env, {
-          path: f.path,
-          base64: f.base64,
-          message: `${message}\n\nEdited by ${auth.email} in the studio.`,
-        });
-        written.push({ path: f.path, commit: sha });
+        if (typeof f.path !== "string" || typeof f.base64 !== "string") {
+          return json({ error: "each file needs a path and base64" }, 400);
+        }
+        // Writes are confined to the content files and the image folder, so
+        // neither a bug nor a crafted request can reach the deploy workflow
+        // or the application code.
+        if (!ALLOWED.some((re) => re.test(f.path))) {
+          return json({ error: `path not writable: ${f.path}` }, 400);
+        }
+        total += f.base64.length * 0.75;
       }
-    } catch (e) {
-      // Partial writes are possible; say so rather than reporting success.
-      return json({ error: String(e.message || e), written }, 502);
+      if (total > MAX_BYTES) return json({ error: "too much in one save" }, 413);
+
+      const message =
+        (typeof payload.message === "string" && payload.message.trim().slice(0, 72)) ||
+        "Update content from the studio";
+
+      const written = [];
+      try {
+        for (const f of files) {
+          written.push({ path: f.path, commit: await commitFile(env, {
+            path: f.path, base64: f.base64, message: `${message}\n\nEdited in the studio.`,
+          })});
+        }
+      } catch (e) {
+        // Partial writes are possible; say so rather than reporting success.
+        return json({ error: String(e.message || e), written }, 502);
+      }
+      return json({ ok: true, written, note: "The site rebuilds in about two minutes." });
     }
 
-    return json({ ok: true, written, note: "The site rebuilds in about two minutes." });
+    return json({ error: "no such endpoint" }, 404);
   },
 };

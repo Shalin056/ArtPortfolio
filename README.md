@@ -94,57 +94,73 @@ write path; `/api/save` is the one exception and it writes only to
 
 ### It is off until you configure it
 
-Until the four values below are set, the worker cannot verify anyone, so
-**`/studio` returns 404 and `/api/save` refuses**. That is deliberate: a
-half-configured editor should not be a door standing open.
+Until the values below are set, the worker has nothing to check anyone
+against, so **signing in is impossible and `/api/save` refuses**. That is
+deliberate: a half-configured editor should not be a door standing open.
 
-### 1. Put Cloudflare Access in front of it
+### 1. Make a passphrase and its hash
 
-1. In the Cloudflare dashboard go to **Zero Trust**. The free plan covers
-   up to 50 users; no card.
-2. **Access → Applications → Add an application → Self-hosted.**
-3. Application domain: `shalin-portfolio.pages.dev`, path `studio`.
-   Add a second one for path `api` the same way.
-4. Policy: action **Allow**, include **Emails** → your address.
-5. Note two things from the application: its **AUD tag**, and your team
-   domain, which looks like `yourteam.cloudflareaccess.com`.
+```bash
+python manage.py studio_hash --suggest
+```
+
+Put that passphrase in a password manager. Then:
+
+```bash
+python manage.py studio_hash
+```
+
+It asks for the passphrase without echoing it and prints
+`STUDIO_PASS_HASH` and `STUDIO_COOKIE_SECRET`. Only the hash leaves your
+machine; it cannot be turned back into the passphrase.
 
 ### 2. Make a GitHub token
 
-**Settings → Developer settings → Personal access tokens → Fine-grained.**
-Repository access: only `ArtPortfolio`. Permissions: **Contents →
-Read and write**, nothing else. Copy it once.
+**Settings → Developer settings → Personal access tokens →
+Fine-grained.** Repository access: only `ArtPortfolio`. Permissions:
+**Contents → Read and write**, nothing else. Copy it once.
 
 ### 3. Give the worker its environment
 
-Pages project → **Settings → Environment variables → Production**. Add,
-and mark the token as a secret:
+Pages project → **Settings → Environment variables → Production**. Add
+these, marking the first, second and third as encrypted:
 
 ```
-CF_ACCESS_TEAM_DOMAIN   yourteam.cloudflareaccess.com
-CF_ACCESS_AUD           the AUD tag from step 1
-GITHUB_TOKEN            the token from step 2
+STUDIO_PASS_HASH        pbkdf2$210000$...   from step 1
+STUDIO_COOKIE_SECRET    from step 1
+GITHUB_TOKEN            from step 2
 GITHUB_REPO             Shalin056/ArtPortfolio
 GITHUB_BRANCH           main
-ALLOWED_EMAIL           your address
 ```
 
 Redeploy once so the worker picks them up.
 
-### How it is kept to you
+### Why a passphrase and not a login provider
 
-Four separate things have to hold before a write happens:
+Cloudflare Access would be stronger: real identity, one-time codes, the
+option of MFA. It also requires a card on file with standing authorisation
+to charge for usage beyond the free limits, and nothing else in this
+project can bill you at all. That trade was made deliberately.
 
-- Cloudflare Access refuses the request before it reaches the worker.
-- The worker verifies the Access token itself, against your team's signing
-  keys, so a misconfiguration on the first gate is not enough on its own.
-- The token's audience must match this application, so a valid token for
-  some other app is rejected.
-- The email in the token must equal `ALLOWED_EMAIL`.
+What the passphrase route does to narrow the gap:
 
-The GitHub token never reaches the browser, and writes are confined to the
-content files and the image folder, so even a flaw in the editor cannot
-reach the workflow or the application code.
+- the passphrase is never stored, only a PBKDF2-SHA256 hash of it at
+  210,000 iterations, so the stored value is useless to anyone who reads
+  the dashboard;
+- comparison is constant time, so timing leaks nothing;
+- a wrong answer is delayed, which makes online guessing hopeless against
+  a long passphrase;
+- success sets a signed, HttpOnly, Secure, SameSite=Strict cookie that
+  lasts eight hours, so the passphrase travels once rather than on every
+  save;
+- writes are confined to `content/*.json` and `seed_images/portfolio/`,
+  so even a flaw in the editor cannot reach the workflow or the app code;
+- every change lands as an ordinary commit, so anything unwanted is
+  visible in the history and revertible.
+
+The honest residual risk: there is no second factor. If the passphrase
+leaks, someone can edit captions and add images until you rotate it.
+Rotating is one run of `studio_hash` and one environment variable.
 
 ## Deploying for free
 
