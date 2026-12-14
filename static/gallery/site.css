@@ -27,7 +27,13 @@
   --text-mute:#5b6470;
   --text-inv:#ffffff;
   --text-inv-mute:#c2cbd4;
-  --page:min(94vw,1560px);
+  /* No fixed pixel cap. A px cap does not scale with zoom: at 50% zoom a
+     1920px screen reports 3840 CSS px, so a 1560px cap kept well under
+     half the window and handed the rest to empty margin. Expressed purely
+     in vw, the page occupies the same share of the window at every zoom
+     level. Line length is guarded separately, by the ch caps on the prose
+     blocks, so widening the shell cannot produce unreadable text. */
+  --page:94vw;
   --gutter:clamp(20px,3.2vw,44px);
   color-scheme:light;
 }
@@ -246,7 +252,14 @@ nav{
 .btn-ghost{border-color:rgba(243,242,238,0.3);color:var(--text-inv);}
 .btn-ghost:hover{border-color:var(--text-inv);}
 
-.hero-figure{position:relative;min-height:200px;}
+/* The frame is a fixed 4:5 box that fills its column, so an uncapped page
+   would grow it taller without limit and push the hero off the screen.
+   Capped, it sits against the right edge and the column simply gets
+   roomier instead of bigger. */
+.hero-figure{
+  position:relative;min-height:200px;
+  width:100%;max-width:clamp(300px,36vw,620px);margin-left:auto;
+}
 /* Square to the page. A tilt reads as a decorative snapshot, which is
    the wrong note for work that was drawn on a flat sheet. */
 .hero-figure .frame{
