@@ -135,7 +135,7 @@ nav{
     var(--ink) 74%,
     transparent 100%);
   transform:translateX(-100%);
-  animation:pipe-run 2.6s linear infinite;
+  animation:pipe-run 9s linear infinite;
 }
 @keyframes pipe-run{to{transform:translateX(350%);}}
 
@@ -290,6 +290,20 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
 .gallery-sections .group-head:first-child{margin-top:8px;}
 .group-head h3{font-family:'Fraunces',serif;font-size:clamp(17px,1.7vw,22px);font-weight:600;}
 .group-head span{font-size:11px;color:var(--text-mute);letter-spacing:.08em;text-transform:uppercase;}
+
+/* Section lead image: a wide strip above each grid. cover, not contain,
+   because this one is a banner rather than a piece on display, and it is
+   capped in height so it never pushes the work itself below the fold. */
+.band{
+  margin:0 0 clamp(18px,2.4vw,30px);
+  border:1px solid var(--line);background:var(--mount);
+  overflow:hidden;line-height:0;
+}
+.band img{
+  width:100%;height:clamp(140px,19vw,280px);
+  object-fit:cover;object-position:center 42%;
+  display:block;
+}
 
 .gallery{
   display:grid;gap:clamp(16px,2vw,30px);

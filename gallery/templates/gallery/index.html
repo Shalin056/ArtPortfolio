@@ -52,8 +52,8 @@
 
 <section class="hero">
   <div class="hero-bg" aria-hidden="true">
-    <img id="heroBgA" src="" alt="">
-    <img id="heroBgB" src="" alt="">
+    <img id="heroBgA" alt="">
+    <img id="heroBgB" alt="">
   </div>
   <div class="hero-inner">
     <div>
@@ -68,8 +68,8 @@
     <figure class="hero-figure" id="heroFigure">
       <div class="frame">
         <div class="shot">
-          <img id="heroImg" src="" alt="">
-          <img id="heroImgB" src="" alt="" aria-hidden="true">
+          <img id="heroImg" alt="">
+          <img id="heroImgB" alt="" aria-hidden="true">
         </div>
         <figcaption>
           <span id="heroMedium"></span>
@@ -164,6 +164,7 @@
 </div>
 
 <script id="worksData" type="application/json">{{ works_json|safe }}</script>
+{{ features|json_script:"featureData" }}
 <script src="{% static 'gallery/site.js' %}"></script>
 </body>
 </html>

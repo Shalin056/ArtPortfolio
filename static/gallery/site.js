@@ -1,4 +1,22 @@
 const WORKS = JSON.parse(document.getElementById('worksData').textContent);
+const FEATURES = (() => {
+  const el = document.getElementById('featureData');
+  try { return el ? JSON.parse(el.textContent) : {banners:{}, hero:[]}; }
+  catch(e) { return {banners:{}, hero:[]}; }
+})();
+
+/* A lead image for a view, shown above its grid. Each one is a drawing
+   that is not in the gallery, so nothing on the page repeats. */
+function bandFor(key){
+  const b = FEATURES.banners && FEATURES.banners[key];
+  if(!b) return null;
+  const fig = document.createElement('figure');
+  fig.className = 'band';
+  const img = document.createElement('img');
+  img.src = b.src; img.alt = b.alt; img.loading = 'lazy'; img.decoding = 'async';
+  fig.appendChild(img);
+  return fig;
+}
 
 let currentFilter = 'all';
 
@@ -38,8 +56,13 @@ function renderGallery(){
   // Unfiltered: keep the three sections visible, since the order is the argument.
   // Filtered: one flat grid, because the grouping would mostly be empty.
   if(currentFilter !== 'all'){
-    host.className = 'gallery';
-    works.forEach(w => host.appendChild(makeCard(w)));
+    host.className = 'gallery-sections';
+    const band = bandFor(currentFilter);
+    if(band) host.appendChild(band);
+    const grid = document.createElement('div');
+    grid.className = 'gallery';
+    works.forEach(w => grid.appendChild(makeCard(w)));
+    host.appendChild(grid);
     return;
   }
 
@@ -53,6 +76,9 @@ function renderGallery(){
     head.innerHTML = `<h3>${escapeHtml(inSection[0].section_label || sec)}</h3>
       <span class="mono">${inSection.length} ${inSection.length === 1 ? 'piece' : 'pieces'}</span>`;
     host.appendChild(head);
+
+    const band = bandFor(sec);
+    if(band) host.appendChild(band);
 
     const grid = document.createElement('div');
     grid.className = 'gallery';
@@ -96,17 +122,19 @@ document.addEventListener('keydown', (e) => { if(e.key === 'Escape') lightbox.cl
    coloured pencil, acrylic, mixed media. Anything missing is skipped,
    so retiring a piece cannot leave a hole here.
 --------------------------------------------------------------------- */
-const HERO_SLUGS = [
-  'character-concepts', 'red-season', 'creature-concepts', 'iron-spider',
-  'gl-colour-design', 'hawkman-ink', 'cyclops-colour', 'peacemaker',
-];
+/* The opening reel. These are feature images, chosen so that none of
+   them appears in the gallery below: the hero no longer shows a piece
+   the visitor is about to scroll past. */
 const HERO_MS = 5200;
 
 function heroReel(){
-  const bySlug = {};
-  WORKS.forEach(w => { bySlug[w.slug] = w; });
-  const picked = HERO_SLUGS.map(s => bySlug[s]).filter(Boolean);
-  return picked.length >= 2 ? picked : WORKS.slice(0, 6);
+  const reel = (FEATURES.hero || []).map(h => ({
+    image: h.src, display_alt: h.alt, medium_label: h.medium, date_display: h.date,
+    medium: (h.medium || '').toLowerCase(),
+  }));
+  // If the feature images ever go missing, fall back to the gallery rather
+  // than showing an empty frame.
+  return reel.length >= 1 ? reel : WORKS.slice(0, 6);
 }
 
 function startHero(){
