@@ -114,16 +114,15 @@ nav{
 }
 .logo{
   display:inline-flex;align-items:center;gap:clamp(8px,0.9vw,12px);
-  font-size:clamp(16px,1.45vw,20px);font-weight:600;min-width:0;
+  font-size:clamp(20px,1.9vw,26px);font-weight:600;min-width:0;
 }
-/* The mark carries its own cyan and orange, which happen to be the two
-   theme accents, so it needs no recolouring between light and dark. */
-/* Two marks, one per theme: the metallic one holds up on white, the
-   cyan and orange one on black. Swapped the same way as the theme
+/* Two marks, one per theme: each JPEG arrived with a flat background
+   baked in, so both were cut to transparency first.
+   Swapped the same way as the theme
    button's own icons, so all three states are covered: an explicit
    choice, and the system default that sets no attribute at all. */
 .logo .logo-mark{
-  height:clamp(28px,2.6vw,38px);width:auto;flex:none;display:block;
+  height:clamp(34px,3.2vw,46px);width:auto;flex:none;display:block;
 }
 .logo .logo-dark{display:none;}
 :root[data-theme="dark"] .logo .logo-dark{display:block;}
@@ -134,7 +133,7 @@ nav{
 }
 .logo-name{white-space:nowrap;}
 .logo .logo-name span{color:var(--ink);}
-.navlinks{display:flex;gap:clamp(16px,2.2vw,32px);font-size:clamp(12.5px,1vw,14px);}
+.navlinks{display:flex;gap:clamp(16px,2.2vw,32px);font-size:clamp(14.5px,1.2vw,17px);}
 .navlinks a{text-decoration:none;color:var(--text-mute);position:relative;padding:2px 0;}
 .navlinks a:hover{color:var(--text);}
 .navlinks a:focus-visible{outline:2px solid var(--ink);outline-offset:4px;}
