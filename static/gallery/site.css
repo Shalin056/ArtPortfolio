@@ -118,8 +118,19 @@ nav{
 }
 /* The mark carries its own cyan and orange, which happen to be the two
    theme accents, so it needs no recolouring between light and dark. */
-.logo img{
+/* Two marks, one per theme: the metallic one holds up on white, the
+   cyan and orange one on black. Swapped the same way as the theme
+   button's own icons, so all three states are covered: an explicit
+   choice, and the system default that sets no attribute at all. */
+.logo .logo-mark{
   height:clamp(28px,2.6vw,38px);width:auto;flex:none;display:block;
+}
+.logo .logo-dark{display:none;}
+:root[data-theme="dark"] .logo .logo-dark{display:block;}
+:root[data-theme="dark"] .logo .logo-light{display:none;}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .logo .logo-dark{display:block;}
+  :root:not([data-theme="light"]) .logo .logo-light{display:none;}
 }
 .logo-name{white-space:nowrap;}
 .logo .logo-name span{color:var(--ink);}
