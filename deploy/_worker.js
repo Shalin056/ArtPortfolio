@@ -56,6 +56,12 @@ async function passphraseOk(pass, stored) {
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
   const iterations = parseInt(parts[1], 10);
   if (!Number.isFinite(iterations) || iterations < 1000) return false;
+  if (iterations > 60000) {
+    throw new Error(
+      `stored hash asks for ${iterations} PBKDF2 iterations, which is more ` +
+      `CPU than a Worker is allowed per request. Regenerate with studio_hash.`
+    );
+  }
 
   const salt = unb64(parts[2]);
   const expected = unb64(parts[3]);
@@ -155,8 +161,16 @@ export default {
         return json({ error: "the studio is not set up yet" }, 503);
       }
       const { pass } = await request.json().catch(() => ({}));
-      const ok = typeof pass === "string" && pass.length > 0 &&
-                 await passphraseOk(pass, env.STUDIO_PASS_HASH);
+      let ok = false;
+      try {
+        ok = typeof pass === "string" && pass.length > 0 &&
+             await passphraseOk(pass, String(env.STUDIO_PASS_HASH).trim());
+      } catch (e) {
+        // An exception here used to surface as a bare Cloudflare 1101 with
+        // nothing to act on. Say what actually failed: a malformed stored
+        // value and a blown CPU budget look identical from outside.
+        return json({ error: "could not check the passphrase", detail: String(e && e.message || e) }, 500);
+      }
       if (!ok) {
         // Slow every wrong answer. Against a long passphrase this makes
         // online guessing pointless, and the message says nothing useful.

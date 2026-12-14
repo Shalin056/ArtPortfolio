@@ -20,7 +20,13 @@ import secrets
 
 from django.core.management.base import BaseCommand
 
-ITERATIONS = 210_000
+# A Cloudflare Worker gets a small CPU budget per request, and PBKDF2 is
+# deliberately expensive. 210,000 iterations is the right number on a
+# server and far too many here: the worker is killed mid-derivation and
+# the browser sees an opaque 500. This is the compromise, and it is why
+# the command insists on a long passphrase: against 32 random characters
+# the iteration count stops mattering, because there is nothing to guess.
+ITERATIONS = 50_000
 MIN_LENGTH = 16
 
 
