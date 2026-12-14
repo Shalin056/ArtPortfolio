@@ -115,10 +115,20 @@ function startHero(){
 
   const a = document.getElementById('heroImg');
   const b = document.getElementById('heroImgB');
+  // The same two slots again, blurred behind the whole hero band. They
+  // reuse the identical URLs, so the backdrop costs no extra download.
+  const bgA = document.getElementById('heroBgA');
+  const bgB = document.getElementById('heroBgB');
+  const backdrop = (el) => (el === a) ? bgA : bgB;
   const mediumEl = document.getElementById('heroMedium');
   const dateEl = document.getElementById('heroDate');
 
-  const show = (el, w) => { el.src = w.image; el.alt = w.display_alt; };
+  const show = (el, w) => {
+    el.src = w.image;
+    el.alt = w.display_alt;
+    const bg = backdrop(el);
+    if(bg) bg.src = w.image;
+  };
   const caption = (w) => {
     // "on paper" was safe when the hero never changed. Now that it cycles,
     // it has to be right for the acrylic too.
@@ -132,6 +142,7 @@ function startHero(){
   let front = a;
   show(a, reel[0]);
   a.classList.add('on');
+  if(bgA) bgA.classList.add('on');
   caption(reel[0]);
 
   // One piece, or a viewer who asked for less motion: leave it still.
@@ -148,6 +159,9 @@ function startHero(){
     show(back, reel[i]);
     back.classList.add('on');
     front.classList.remove('on');
+    const bOn = backdrop(back), bOff = backdrop(front);
+    if(bOn) bOn.classList.add('on');
+    if(bOff) bOff.classList.remove('on');
     front = back;
     caption(reel[i]);
     preload(reel[(i + 1) % reel.length]);   // fetch one ahead, never all of them

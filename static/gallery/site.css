@@ -65,7 +65,37 @@ nav{
   overflow:hidden;
   border-bottom:1px solid var(--line-dark);
 }
+/* The piece currently in the frame, blurred out behind the whole hero.
+   Scaled up because blur bleeds transparency in from the edges, and
+   held well back in opacity so the headline stays readable. */
+.hero-bg{position:absolute;inset:0;z-index:0;overflow:hidden;}
+.hero-bg img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;transform:scale(1.18);
+  filter:blur(46px) saturate(1.15);
+  opacity:0;transition:opacity .9s ease;
+  will-change:opacity;
+}
+.hero-bg img.on{opacity:.55;}
+/* One scrim, weighted to the left. The headline and paragraph sit on
+   that side and need a dark ground; the right can show the blur, since
+   nothing but the framed drawing sits over it. */
+.hero-bg::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,
+    rgba(20,20,20,.90) 0%,
+    rgba(20,20,20,.78) 34%,
+    rgba(20,20,20,.40) 62%,
+    rgba(20,20,20,.18) 100%);
+}
+@media (max-width:920px){
+  /* Stacked layout puts text over the whole width, so the scrim has to
+     cover it evenly rather than favouring one side. */
+  .hero-bg::after{background:rgba(20,20,20,.74);}
+  .hero-bg img.on{opacity:.5;}
+}
 .hero-inner{
+  position:relative;z-index:1;
   max-width:1180px;margin:0 auto;padding:96px 32px 72px;
   display:grid;grid-template-columns:1.1fr 0.9fr;gap:56px;align-items:center;
 }
