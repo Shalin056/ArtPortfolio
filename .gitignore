@@ -7,3 +7,11 @@ media/
 venv/
 *.egg-info/
 dist/
+
+# Credentials must never reach this repo: it is public.
+cloudflare_account_info.txt
+api key*.png
+*account_info*
+*secret*
+*credentials*
+*.pem
