@@ -116,7 +116,7 @@ WORKS = [
          desc="Six panels: establishing shot, two beats of dialogue, then the turn."),
     dict(slug="anatomy-study", file="anatomy-study.jpg", section=S,
          title="Shalin Bhavsar Anatomy Study #21 Pencil", medium="graphite", date="February 2026",
-         alt="Graphite study of a standing male nude built from anatomical structure",
+         alt="Graphite study of a standing male figure in trunks, built from anatomical structure",
          desc="Drawn from structure, so the costume work later has something underneath it."),
     dict(slug="league-studies", file="league-studies.jpg", section=S,
          title="Shalin Bhavsar Group Staging #22 Pencil", medium="graphite", date="September 2025",
