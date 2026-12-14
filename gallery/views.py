@@ -1,4 +1,7 @@
 import json
+import pathlib
+
+from django.conf import settings
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.shortcuts import render
@@ -42,42 +45,57 @@ BANNERS = {
                 "Sketchbook page of two dozen graphite head studies, masked and unmasked, "
                 "across different ages and builds"),
     "rendered": ("rendered.jpg",
-                 "Graphite drawing of a seated figure in meditation before a mountain range "
-                 "and a large moon"),
+                 "Graphite drawing of a heavily armoured figure seated on a stone throne, "
+                 "flanked by guards"),
     "graphite": ("graphite.jpg",
                  "Graphite portrait split down the centre: one half an open face, the other "
                  "the same head inside a cowl"),
     "ink": ("ink.jpg",
             "Ink study of a lion standing in profile, the mane built in dense hatching"),
     "colour": ("colour.jpg",
-               "Coloured drawing of a heavily muscled green figure against orange flame"),
+               "Colour drawing of a masked figure swinging on a line, red and gold against "
+               "a burning orange sky"),
 }
 
 HERO_REEL = [
-    ("hero1.jpg", "Masked figure in armour and a hooded cloak seated on a throne in a hall of "
-                  "stained glass", "Coloured pencil", "November 2025"),
+    ("hero1.jpg", "A glowing rider on horseback in a dark field, light thrown from a raised "
+                  "blade", "Coloured pencil", "July 2025"),
     ("hero2.jpg", "Graphite drawing of a clawed figure lunging forward, blades catching the light",
                   "Graphite", "June 2024"),
     ("hero3.jpg", "Inked acrobatic figure crouched mid-turn, tail curling behind, holding a "
                   "curved sword", "Ink", "February 2026"),
-    ("hero4.jpg", "Two caped figures standing together before a ruined city skyline",
-                  "Coloured pencil", "December 2025"),
+    ("hero4.jpg", "Colour drawing of six costumed figures charging forward together",
+                  "Coloured pencil", "November 2025"),
     ("hero5.jpg", "Ink lineup of five creature designs standing together at one scale",
                   "Ink", "March 2026"),
-    ("hero6.jpg", "Graphite portrait of an older man in heavy-framed glasses and a patterned shirt",
-                  "Graphite", "November 2020"),
+    ("hero6.jpg", "Graphite likeness of a caped figure facing the viewer, chest emblem catching "
+                  "the light", "Graphite", "March 2024"),
 ]
 
 
 def feature_payload():
+    """Only hand the page images that are actually on disk.
+
+    These files get curated by hand, and a deleted one used to leave a
+    broken image in a banner or an empty hero frame. A missing file now
+    just drops that entry: the section loses its lead image, the reel
+    gets shorter, and nothing breaks.
+    """
+    here = pathlib.Path(settings.MEDIA_ROOT) / "feature"
+
+    def present(name):
+        return (here / name).is_file()
+
     return {
         "banners": {
             key: {"src": FEATURE_DIR + f, "alt": alt}
             for key, (f, alt) in BANNERS.items()
+            if present(f)
         },
         "hero": [
             {"src": FEATURE_DIR + f, "alt": alt, "medium": med, "date": date}
             for f, alt, med, date in HERO_REEL
+            if present(f)
         ],
     }
 

@@ -300,8 +300,12 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
   overflow:hidden;line-height:0;
 }
 .band img{
-  width:100%;height:clamp(140px,19vw,280px);
-  object-fit:cover;object-position:center 42%;
+  width:100%;height:clamp(170px,23vw,340px);
+  object-fit:cover;
+  /* Favour the upper part of the frame. Most of these drawings are taller
+     than they are wide, and a centred crop of a standing figure lands on
+     the waist, cutting the head off. */
+  object-position:center 22%;
   display:block;
 }
 
