@@ -1,20 +1,77 @@
+/* ---------------------------------------------------------------------
+   Two themes. Light is white-dominant with a greyish-black band and a
+   cyan accent; dark is black-dominant with orange and yellow.
+
+   Three states have to be handled, not two: an explicit choice sets
+   data-theme on the root, and the default "system" setting sets nothing
+   at all, so most visitors are matched only by prefers-color-scheme.
+   Every colour is declared once on bare :root, and the dark blocks only
+   redefine. A colour defined solely inside a dark block would be
+   missing for everyone on system-light.
+--------------------------------------------------------------------- */
 :root{
-  --graphite:#141414;
-  --graphite-soft:#232323;
-  --paper:#f3f2ee;
-  --paper-dim:#e8e6df;
-  --ink:#1c2b4a;
-  --ink-soft:#3b4f7a;
-  --line:#d8d5cb;
-  --line-dark:#3a3a3a;
-  --text:#1a1a1a;
-  --text-mute:#6b6a63;
-  --text-inv:#f3f2ee;
-  --text-inv-mute:#a8a79f;
-  /* One page measure and gutter, so every band lines up and all of it
-     scales with the viewport instead of snapping at two breakpoints. */
+  --paper:#ffffff;          /* the page itself: white is the major colour */
+  --paper-dim:#f3f6f8;
+  --surface:#ffffff;        /* cards */
+  --mount:#ffffff;          /* what a drawing sits on */
+  --graphite:#1f2429;       /* greyish black: hero and about bands */
+  --graphite-soft:#2b3238;
+  --ink:#0a9fc0;            /* cyan blue accent */
+  --ink-soft:#2fc8e4;
+  --on-ink:#ffffff;         /* text on an accent fill */
+  --pipe-track:rgba(10,159,192,.16);
+  --header-bg:rgba(255,255,255,.88);
+  --line:#e3e8ec;
+  --line-dark:#3b434b;
+  --text:#15181c;
+  --text-mute:#5b6470;
+  --text-inv:#ffffff;
+  --text-inv-mute:#c2cbd4;
   --page:min(94vw,1560px);
   --gutter:clamp(20px,3.2vw,44px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0a0a0a;
+    --paper-dim:#121212;
+    --surface:#131313;
+    --mount:#161310;
+    --graphite:#000000;
+    --graphite-soft:#121212;
+    --ink:#ff7a18;
+    --ink-soft:#ffc53d;
+    --on-ink:#140d05;
+    --pipe-track:rgba(255,122,24,.18);
+    --header-bg:rgba(10,10,10,.86);
+    --line:#272421;
+    --line-dark:#3a352f;
+    --text:#f1ece3;
+    --text-mute:#a09a8f;
+    --text-inv:#f6f1e7;
+    --text-inv-mute:#a8a096;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0a0a0a;
+  --paper-dim:#121212;
+  --surface:#131313;
+  --mount:#161310;
+  --graphite:#000000;
+  --graphite-soft:#121212;
+  --ink:#ff7a18;
+  --ink-soft:#ffc53d;
+  --on-ink:#140d05;
+  --pipe-track:rgba(255,122,24,.18);
+  --header-bg:rgba(10,10,10,.86);
+  --line:#272421;
+  --line-dark:#3a352f;
+  --text:#f1ece3;
+  --text-mute:#a09a8f;
+  --text-inv:#f6f1e7;
+  --text-inv-mute:#a8a096;
+  color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
@@ -47,7 +104,7 @@ img{display:block;max-width:100%;}
 
 header{
   position:sticky;top:0;z-index:100;
-  background:rgba(243,242,238,0.9);
+  background:var(--header-bg);
   backdrop-filter:blur(8px);
   border-bottom:1px solid var(--line);
 }
@@ -61,6 +118,44 @@ nav{
 .navlinks a{text-decoration:none;color:var(--text-mute);position:relative;padding:2px 0;}
 .navlinks a:hover{color:var(--text);}
 .navlinks a:focus-visible{outline:2px solid var(--ink);outline-offset:4px;}
+
+/* A thin pipe of accent light under the header. A dim track with one
+   bright streak running along it, so it reads as colour moving rather
+   than a gradient sitting still. Cyan in light, orange into yellow in
+   dark, straight off the accent tokens. */
+.pipe{
+  position:relative;height:3px;background:var(--pipe-track);overflow:hidden;
+}
+.pipe::after{
+  content:"";position:absolute;top:0;bottom:0;left:0;width:40%;
+  background:linear-gradient(90deg,
+    transparent 0%,
+    var(--ink) 28%,
+    var(--ink-soft) 52%,
+    var(--ink) 74%,
+    transparent 100%);
+  transform:translateX(-100%);
+  animation:pipe-run 2.6s linear infinite;
+}
+@keyframes pipe-run{to{transform:translateX(350%);}}
+
+/* Theme switch */
+.theme-toggle{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;flex:none;margin-left:4px;
+  background:transparent;border:1px solid var(--line);border-radius:50%;
+  color:var(--text-mute);cursor:pointer;transition:all .15s ease;
+}
+.theme-toggle:hover{color:var(--ink);border-color:var(--ink);}
+.theme-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
+.theme-toggle svg{width:16px;height:16px;}
+.theme-toggle .moon{display:none;}
+:root[data-theme="dark"] .theme-toggle .moon{display:block;}
+:root[data-theme="dark"] .theme-toggle .sun{display:none;}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .theme-toggle .moon{display:block;}
+  :root:not([data-theme="light"]) .theme-toggle .sun{display:none;}
+}
 
 .hero{
   background:var(--graphite);
@@ -115,7 +210,7 @@ nav{
   font-size:clamp(30px,4.6vw,58px);line-height:1.05;color:var(--text-inv);margin-bottom:22px;
 }
 .hero h1 em{
-  font-style:italic;font-weight:300;color:#8fa3d1;
+  font-style:italic;font-weight:300;color:var(--ink-soft);
 }
 .hero p.lead{
   font-size:clamp(15px,1.25vw,17.5px);color:var(--text-inv-mute);max-width:46ch;margin-bottom:32px;
@@ -128,7 +223,7 @@ nav{
   transition:all .15s ease;
 }
 .btn-primary{background:var(--text-inv);color:var(--graphite);}
-.btn-primary:hover{background:#8fa3d1;color:var(--graphite);}
+.btn-primary:hover{background:var(--ink-soft);color:var(--on-ink);}
 .btn-ghost{border-color:rgba(243,242,238,0.3);color:var(--text-inv);}
 .btn-ghost:hover{border-color:var(--text-inv);}
 
@@ -143,11 +238,11 @@ nav{
    shape: without it the page jumps every time a taller or wider drawing
    comes round. contain, so nothing is cropped. */
 .hero-figure .shot{
-  position:relative;aspect-ratio:4/5;background:#fff;overflow:hidden;
+  position:relative;aspect-ratio:4/5;background:var(--mount);overflow:hidden;
 }
 .hero-figure .shot img{
   position:absolute;inset:0;width:100%;height:100%;
-  object-fit:contain;background:#fff;
+  object-fit:contain;background:var(--mount);
   opacity:0;transition:opacity .9s ease;
 }
 .hero-figure .shot img.on{opacity:1;}
@@ -183,7 +278,9 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
   transition:all .15s ease;
 }
 .filter-btn:hover{border-color:var(--text);color:var(--text);}
-.filter-btn.active{background:var(--graphite);color:var(--paper);border-color:var(--graphite);}
+/* The active pill takes the accent. It used to take --graphite, which in
+   dark mode is the same black as the page behind it: invisible. */
+.filter-btn.active{background:var(--ink);color:var(--on-ink);border-color:var(--ink);}
 
 .gallery-sections{display:block;}
 .group-head{
@@ -202,14 +299,14 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
   grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));
 }
 .card{
-  position:relative;background:#fff;padding:12px 12px 0;
+  position:relative;background:var(--surface);padding:12px 12px 0;
   border:1px solid var(--line);cursor:pointer;
   transition:transform .2s ease, box-shadow .2s ease;
 }
 .card:hover{transform:translateY(-4px);box-shadow:0 18px 34px rgba(20,20,20,0.12);}
 /* contain, not cover: these are design sheets with labels and margins at the
    edges, so cropping them to a fixed ratio cuts off the actual content. */
-.card .imgwrap{overflow:hidden;background:#fff;aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;}
+.card .imgwrap{overflow:hidden;background:var(--mount);aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;}
 .card img{width:100%;height:100%;object-fit:contain;transition:transform .3s ease;}
 .card:hover img{transform:scale(1.02);}
 .card .imgwrap:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
@@ -296,4 +393,7 @@ footer{background:var(--paper);padding:64px 0 40px;}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none !important;scroll-behavior:auto !important;}
+  /* Hold the streak still rather than sweeping it past, and keep the
+     pipe visible as a plain accent line. */
+  .pipe::after{animation:none;transform:none;width:100%;opacity:.75;}
 }

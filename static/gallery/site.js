@@ -170,3 +170,40 @@ function startHero(){
 
 startHero();
 renderGallery();
+
+/* ---- theme ---------------------------------------------------------
+   Three states, not two: an explicit choice, or "follow the system",
+   which is what everyone starts on. The button flips to the opposite of
+   whatever is showing right now, so it always does what it looks like
+   it will do, and the choice is remembered per browser.
+--------------------------------------------------------------------- */
+(function themeSwitch(){
+  const root = document.documentElement;
+  const btn = document.getElementById('themeToggle');
+  if(!btn) return;
+
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+  const showing = () => root.getAttribute('data-theme')
+                     || (systemDark.matches ? 'dark' : 'light');
+
+  const label = () => {
+    const next = showing() === 'dark' ? 'light' : 'dark';
+    btn.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+    btn.setAttribute('title', 'Switch to ' + next + ' theme');
+  };
+
+  btn.addEventListener('click', () => {
+    const next = showing() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch(e) {}
+    label();
+  });
+
+  // Someone who has never pressed the button still follows their system,
+  // including when they change it while the page is open.
+  systemDark.addEventListener('change', () => {
+    if(!root.getAttribute('data-theme')) label();
+  });
+
+  label();
+})();
