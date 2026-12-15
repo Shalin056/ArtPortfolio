@@ -8,6 +8,7 @@ from django.shortcuts import render
 from rest_framework import viewsets, filters
 from rest_framework.permissions import AllowAny
 
+from .mediastamp import stamped
 from .models import Artwork
 from .serializers import ArtworkSerializer
 
@@ -94,11 +95,11 @@ def feature_payload():
 
     return {
         "banners": {
-            key: {"src": FEATURE_DIR + b["file"], "alt": b.get("alt", "")}
+            key: {"src": stamped(FEATURE_DIR + b["file"]), "alt": b.get("alt", "")}
             for key, b in banners.items() if present(b.get("file"))
         },
         "hero": [
-            {"src": FEATURE_DIR + h["file"], "alt": h.get("alt", ""),
+            {"src": stamped(FEATURE_DIR + h["file"]), "alt": h.get("alt", ""),
              "medium": h.get("medium", ""), "date": h.get("date", "")}
             for h in reel if present(h.get("file"))
         ],
