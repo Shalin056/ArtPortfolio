@@ -32,13 +32,19 @@ locally, but it is not part of the deployed site.
   and the template so the studio can rewrite them safely: a bad edit can
   only produce bad JSON, never broken code. `load_portfolio` reads
   `pieces.json`; the module-level `WORKS` list is empty and filled at
-  run time.
+  run time. `site.json` also holds a `meta` block — title, description
+  and base URL — which feeds the Open Graph and Twitter tags, so the
+  card that appears when someone pastes the link into a message is
+  editable from the studio like everything else.
 - **`deploy/_worker.js` + `deploy/studio.html`** — the passphrase gate
   and the editor. The worker handles `/api/*` only; everything else
   falls through to the static files.
 - **`static/gallery/`** — the site's CSS/JS (same graphite-and-paper
   visual design as before, now driven by the database instead of a
-  hardcoded list).
+  hardcoded list), plus `og-card.jpg`, the 1200×630 image a pasted link
+  shows. That card is a built file rather than a piece pulled from the
+  gallery, so reordering or replacing artwork can never quietly change
+  what a shared link looks like.
 - **`gallery/management/commands/export_static.py`** — renders the
   public page to `dist/` as plain files (HTML, CSS, JS, images) so it
   can be hosted anywhere static, with no server at request time. It
@@ -49,6 +55,19 @@ locally, but it is not part of the deployed site.
   change never reaches anyone who has visited before. It also writes the
   Content-Security-Policy, with the hashes of the inline scripts
   computed from the HTML it just built.
+
+  It then refuses to publish a page containing `{{`, `}}`, `{%`, `%}`,
+  `{#` or `#}`. Django's `{# #}` comment is single-line only; written
+  across several lines it is not a comment at all, and the text prints
+  itself at the top of every page. That shipped once. The check skips
+  `<script>` contents, because the gallery is embedded there as JSON and
+  nested objects legitimately end in `}}`.
+- **`gallery/mediastamp.py`** — appends `?v=<hash of the file's bytes>`
+  to every `/media/` URL. Artwork files keep their name when the drawing
+  behind them changes, and `/media/*` is served immutable for a year, so
+  without this a returning visitor keeps the old picture and a swap is
+  invisible to exactly the people who have been here before. A changed
+  file gets a new URL; an unchanged one keeps its URL and stays cached.
 - **`portfolio_site/settings.py`** — reads all environment-specific
   config (secret key, database, media storage) from environment
   variables, so the same code runs locally on SQLite and in
@@ -309,7 +328,7 @@ Checked November 2026; these change, so confirm before relying on them.
 
 - **Cloudflare Pages:** unlimited bandwidth on static assets, 500
   builds a month, 20,000 files and 25 MiB per file. This site is about
-  26 MB across 85 files. Every push to `main` spends one of the 500
+  26 MB across 87 files. Every push to `main` spends one of the 500
   builds, so batch small edits rather than pushing each one.
 - **Neon:** no expiry, 1 GB storage per project, 100 compute-hours a
   month, suspends rather than bills when exceeded. Compute sleeps after
@@ -338,8 +357,10 @@ reproducible):
    from this file; editing the Python does nothing.)
 3. Commit and push. The workflow rebuilds and redeploys.
 
-Replacing an image while keeping its filename works: the loader compares
-the bytes, not just the name.
+Replacing an image while keeping its filename works end to end: the
+loader compares the bytes rather than the name, so the new file is
+picked up, and its URL is stamped with a hash of those bytes, so a
+browser holding the old picture actually fetches the new one.
 
 **Or just use `/studio`**, which does all of the above from the live
 site and commits it for you.
