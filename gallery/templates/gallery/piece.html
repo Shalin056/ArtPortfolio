@@ -1,0 +1,107 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ piece.title }} — Shalin Bhavsar</title>
+<meta name="description" content="{{ piece.description|default:piece.alt_text }}">
+
+{% comment %}
+   One page per drawing. The gallery is a single page whose pieces live in
+   JavaScript, so before this existed there was exactly one URL for the
+   whole body of work: no way to send someone a particular drawing, and
+   every link pasted anywhere showed the same preview card.
+
+   Each of these pages carries its own preview image - the drawing itself,
+   not the site card - so a link to a piece shows that piece.
+{% endcomment %}
+<link rel="canonical" href="{{ base_url }}/work/{{ piece.slug }}/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Shalin Bhavsar">
+<meta property="og:url" content="{{ base_url }}/work/{{ piece.slug }}/">
+<meta property="og:title" content="{{ piece.title }}">
+<meta property="og:description" content="{{ piece.description|default:piece.alt_text }}">
+<meta property="og:image" content="{{ base_url }}{{ piece.image_url }}">
+<meta property="og:image:alt" content="{{ piece.alt_text }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ piece.title }}">
+<meta name="twitter:description" content="{{ piece.description|default:piece.alt_text }}">
+<meta name="twitter:image" content="{{ base_url }}{{ piece.image_url }}">
+<meta name="twitter:image:alt" content="{{ piece.alt_text }}">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="{% static 'gallery/logo-light.png' %}">
+<link rel="stylesheet" href="{% static 'gallery/site.css' %}">
+<script>
+  /* Same guard as the gallery: set the theme before anything paints, or a
+     visitor who chose dark gets a white flash first. */
+  try {
+    var saved = localStorage.getItem('theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (e) {}
+</script>
+
+{% comment %}
+   Structured data, so a search engine reads this as a specific artwork by
+   a named person rather than as an anonymous image on a page.
+{% endcomment %}
+<script type="application/ld+json">
+{{ jsonld }}
+</script>
+</head>
+<body>
+
+<header>
+  <nav>
+    {% comment %}
+       Same markup as the gallery's header on purpose: the stylesheet scopes
+       the logo rules to .logo, so a different wrapper leaves both the light
+       and the dark mark visible at full size.
+    {% endcomment %}
+    <div class="logo">
+      <a href="/" aria-label="Shalin Bhavsar, all work">
+        <img class="logo-mark logo-light" src="{% static 'gallery/logo-light.png' %}"
+             alt="" width="192" height="188">
+        <img class="logo-mark logo-dark" src="{% static 'gallery/logo-dark.png' %}"
+             alt="" width="192" height="188">
+      </a>
+      <span class="logo-name">Shalin <span>Bhavsar</span></span>
+    </div>
+    <div class="navlinks">
+      <a href="/#work">Work</a>
+      <a href="/#about">About</a>
+      <a href="/#contact">Contact</a>
+    </div>
+  </nav>
+  <div class="pipe" aria-hidden="true"></div>
+</header>
+
+<main class="piece-page">
+  <a class="piece-back" href="/#work">&larr; All work</a>
+
+  <figure class="piece-figure">
+    <img src="{{ piece.image_url }}" alt="{{ piece.alt_text }}" width="{{ piece.width }}" height="{{ piece.height }}">
+    <figcaption>
+      <h1>{{ piece.title }}</h1>
+      <p class="piece-meta">{{ piece.medium_label }}{% if piece.date_display %} · {{ piece.date_display }}{% endif %} · {{ piece.section_label }}</p>
+      {% if piece.description %}<p class="piece-desc">{{ piece.description }}</p>{% endif %}
+    </figcaption>
+  </figure>
+
+  {% if neighbours %}
+  <nav class="piece-nav">
+    {% if neighbours.prev %}<a class="piece-prev" href="/work/{{ neighbours.prev.slug }}/">&larr; {{ neighbours.prev.title }}</a>{% else %}<span></span>{% endif %}
+    {% if neighbours.next %}<a class="piece-next" href="/work/{{ neighbours.next.slug }}/">{{ neighbours.next.title }} &rarr;</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+</main>
+
+<footer>
+  <p>{{ footer_name|default:"Shalin Bhavsar" }}</p>
+</footer>
+
+</body>
+</html>

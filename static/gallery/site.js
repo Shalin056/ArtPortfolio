@@ -113,18 +113,45 @@ document.getElementById('filters').addEventListener('click', (e) => {
 });
 
 const lightbox = document.getElementById('lightbox');
-function openLightbox(w){
+function fillLightbox(w){
   document.getElementById('lightboxImg').src = w.image;
   document.getElementById('lightboxImg').alt = w.display_alt;
   document.getElementById('lightboxTitle').textContent = w.title;
   document.getElementById('lightboxMeta').textContent =
     (w.date_display || '') +
     (w.description ? '. ' + w.description : '');
-  lightbox.classList.add('open');
 }
-document.getElementById('lightboxClose').addEventListener('click', () => lightbox.classList.remove('open'));
-lightbox.addEventListener('click', (e) => { if(e.target === lightbox) lightbox.classList.remove('open'); });
-document.addEventListener('keydown', (e) => { if(e.key === 'Escape') lightbox.classList.remove('open'); });
+
+function openLightbox(w){
+  fillLightbox(w);
+  lightbox.classList.add('open');
+  /* Put the piece's own address in the address bar while it is open, so
+     the link can be copied and the back button closes the lightbox rather
+     than leaving the site. That address is a real page: /work/<slug>/ is
+     built for every piece, so reloading or sharing it still works. */
+  try { history.pushState({ slug: w.slug }, '', '/work/' + w.slug + '/'); } catch (e) {}
+}
+
+function closeLightbox(){
+  if(!lightbox.classList.contains('open')) return;
+  lightbox.classList.remove('open');
+  // Undo the pushState rather than adding another entry, so one press of
+  // back does not land the visitor on a piece they already closed.
+  try { if(history.state && history.state.slug) history.back(); } catch (e) {}
+}
+
+window.addEventListener('popstate', (e) => {
+  const slug = e.state && e.state.slug;
+  if(slug){
+    const w = WORKS.find(x => x.slug === slug);
+    if(w){ lightbox.classList.add('open'); fillLightbox(w); return; }
+  }
+  lightbox.classList.remove('open');
+});
+
+document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', (e) => { if(e.target === lightbox) closeLightbox(); });
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeLightbox(); });
 
 /* ---- hero ----------------------------------------------------------
    The opening image cycles rather than sitting on one piece. The slugs

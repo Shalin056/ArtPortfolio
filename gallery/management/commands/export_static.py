@@ -67,6 +67,9 @@ class Command(BaseCommand):
         (out / "index.html").write_text(html, encoding="utf-8")
         (out / "404.html").write_text(html, encoding="utf-8")
 
+        pages = self._render_pieces(out, host)
+        self._write_sitemap(out, pages)
+
         self._write_headers(out, html)
         self._copy_studio(out)
 
@@ -79,6 +82,56 @@ class Command(BaseCommand):
             f"{static_files} static file(s), {media_files} media file(s), "
             f"{size / 1e6:.1f} MB total."
         ))
+
+    def _render_pieces(self, out, host):
+        """A page per drawing, at /work/<slug>/.
+
+        Without these the site has one URL for 83 drawings: nothing can be
+        linked on its own, and every link shows the same preview card. Each
+        page carries its own preview image, so sending someone a piece
+        shows that piece.
+        """
+        from gallery.models import Artwork
+
+        client = Client(headers={"host": host})
+        slugs = list(
+            Artwork.objects.filter(is_published=True).values_list("slug", flat=True)
+        )
+        written = []
+        with override_settings(DEBUG=False):
+            for slug in slugs:
+                r = client.get(f"/work/{slug}/")
+                if r.status_code != 200:
+                    raise RuntimeError(f"/work/{slug}/ returned {r.status_code}")
+                body = r.content.decode("utf-8")
+                self._guard(body, f"/work/{slug}/")
+                d = out / "work" / slug
+                d.mkdir(parents=True, exist_ok=True)
+                (d / "index.html").write_text(body, encoding="utf-8")
+                written.append(f"/work/{slug}/")
+        self.stdout.write(f"  {len(written)} piece page(s) written")
+        return written
+
+    def _write_sitemap(self, out, pages):
+        """List every page, so a crawler finds the pieces without scripting.
+
+        robots.txt gets the Sitemap line too; Cloudflare serves a default
+        robots.txt otherwise, which does not mention one.
+        """
+        from gallery import content
+
+        base = ((content.site().get("meta") or {}).get("base_url") or "").rstrip("/")
+        urls = ["/"] + list(pages)
+        body = ["<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+                "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"]
+        for u in urls:
+            body.append(f"  <url><loc>{base}{u}</loc></url>")
+        body.append("</urlset>")
+        (out / "sitemap.xml").write_text("\n".join(body) + "\n", encoding="utf-8")
+        (out / "robots.txt").write_text(
+            f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8"
+        )
+        self.stdout.write(f"  sitemap.xml with {len(urls)} url(s), robots.txt written")
 
     def _copy_studio(self, out):
         """Ship the studio, the worker, and the content the studio reads.
@@ -121,13 +174,28 @@ class Command(BaseCommand):
         """
         import base64, hashlib, re
 
-        blocks = re.findall(
-            r'<script(?![^>]*type="application/json")[^>]*>(.*?)</script>', html, re.S
-        )
-        hashes = " ".join(
+        # Every page the build wrote, not just the gallery. The piece pages
+        # carry their own inline theme guard; hashing only index.html left
+        # that script out of the policy, so the browser would refuse to run
+        # it and those pages would flash white for anyone using dark mode.
+        docs = [html]
+        for f in sorted(out.glob("work/*/index.html")):
+            docs.append(f.read_text(encoding="utf-8"))
+        blocks = []
+        for doc in docs:
+            # Only scripts the browser actually runs. A data block - the
+            # embedded gallery, or a piece page's schema.org record - is
+            # never executed and needs no hash; hashing them put one
+            # useless entry per page into the policy header.
+            blocks += [
+                body for attrs, body in re.findall(
+                    r"<script([^>]*)>(.*?)</script>", doc, re.S
+                ) if "json" not in attrs.lower()
+            ]
+        hashes = " ".join(sorted({
             "'sha256-" + base64.b64encode(hashlib.sha256(b.encode()).digest()).decode() + "'"
             for b in blocks if b.strip()
-        )
+        }))
 
         csp = (
             "default-src 'self'; "
@@ -164,6 +232,17 @@ class Command(BaseCommand):
             "  Cache-Control: public, max-age=31536000, immutable",
             "/404.html",
             f"  Content-Security-Policy: {csp}",
+            # The per-piece pages. Named explicitly for the same reason as
+            # the rest: a /* rule would also bind /studio, whose policy
+            # needs different hashes, and the browser must satisfy both.
+            "/work/*",
+            f"  Content-Security-Policy: {csp}",
+            "  Strict-Transport-Security: max-age=63072000",
+            "  X-Frame-Options: DENY",
+            "  X-Content-Type-Options: nosniff",
+            "  Referrer-Policy: strict-origin-when-cross-origin",
+            "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+            "  Cross-Origin-Opener-Policy: same-origin",
         ]
         studio = Path(settings.BASE_DIR) / "deploy" / "studio.html"
         if studio.is_file():
@@ -252,22 +331,30 @@ class Command(BaseCommand):
         if "testserver" in html:
             raise RuntimeError("A build hostname leaked into the page.")
 
-        # Unrendered template syntax in the output. This caught nothing until
-        # a four-line {# #} comment shipped and printed itself at the top of
-        # every page: the hash form is single-line only, so Django treated it
-        # as ordinary text. A check for unresolved {{ }} and {% %} alone
-        # would have missed it, which is why {# and #} are in this list.
-        # The page embeds its gallery as JSON, and nested objects there end
-        # in "}}" perfectly legitimately, so scan the markup only.
+        self._guard(html, "/")
+        return html
+
+    def _guard(self, html, where):
+        """Refuse to publish a page with template syntax still in it.
+
+        This caught nothing until a four-line {# #} comment shipped and
+        printed itself at the top of every page: the hash form is
+        single-line only, so Django treated it as ordinary text. A check
+        for unresolved {{ }} and {% %} alone would have missed it, which
+        is why {# and #} are in this list.
+
+        The page embeds its gallery as JSON, and nested objects there end
+        in "}}" perfectly legitimately, so scan the markup only.
+        """
         markup = re.sub(r"<script\b.*?</script>", "", html, flags=re.S | re.I)
         for token in ("{{", "}}", "{%", "%}", "{#", "#}"):
             if token in markup:
                 i = markup.index(token)
                 raise RuntimeError(
-                    f"Template syntax {token!r} reached the built page at "
-                    f"character {i}: ...{markup[max(0, i - 60):i + 60]}..."
+                    f"Template syntax {token!r} reached the built page "
+                    f"{where} at character {i}: "
+                    f"...{markup[max(0, i - 60):i + 60]}..."
                 )
-        return html
 
     def _copy(self, src, dst):
         if not src.is_dir():

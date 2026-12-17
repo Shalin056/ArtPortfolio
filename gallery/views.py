@@ -136,3 +136,62 @@ def gallery_index(request):
             "site": site,
         },
     )
+
+
+def piece_page(request, slug):
+    """One page for one drawing.
+
+    The gallery renders its pieces in JavaScript from a blob of JSON, which
+    means the whole body of work had a single URL: nothing could be linked,
+    bookmarked or shared on its own, and every link pasted anywhere showed
+    the same site-wide preview card. These pages exist so a drawing can be
+    sent to someone by itself.
+    """
+    from django.http import Http404
+    from django.shortcuts import render as _render
+
+    from gallery import content
+
+    published = list(Artwork.objects.filter(is_published=True))
+    try:
+        i = next(i for i, a in enumerate(published) if a.slug == slug)
+    except StopIteration:
+        raise Http404(slug)
+    art = published[i]
+
+    data = ArtworkSerializer(art, context={"request": request}).data
+    width = height = None
+    try:
+        width, height = art.image.width, art.image.height
+    except Exception:
+        pass
+
+    piece = {
+        "slug": art.slug, "title": art.title, "alt_text": art.display_alt,
+        "description": art.description, "date_display": art.date_display,
+        "medium_label": art.medium_label, "section_label": art.get_section_display(),
+        "image_url": data["image"], "width": width, "height": height,
+    }
+    nb = {
+        "prev": published[i - 1] if i else None,
+        "next": published[i + 1] if i + 1 < len(published) else None,
+    }
+
+    site = content.site()
+    base = (site.get("meta") or {}).get("base_url", "")
+    jsonld = json.dumps({
+        "@context": "https://schema.org",
+        "@type": "VisualArtwork",
+        "name": art.title,
+        "artform": art.medium_label,
+        "artMedium": art.medium_label,
+        "description": art.description or art.display_alt,
+        "image": base + data["image"].split("?")[0],
+        "url": f"{base}/work/{art.slug}/",
+        "creator": {"@type": "Person", "name": "Shalin Bhavsar", "url": base + "/"},
+    }, indent=2)
+
+    return _render(request, "gallery/piece.html", {
+        "piece": piece, "neighbours": nb, "base_url": base, "jsonld": jsonld,
+        "footer_name": (site.get("footer") or {}).get("footer_name"),
+    })
