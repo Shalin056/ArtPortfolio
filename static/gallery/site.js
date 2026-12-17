@@ -22,11 +22,21 @@ let currentFilter = 'all';
 
 const SECTION_ORDER = ['design', 'studies', 'rendered'];
 
+/* How wide a grid tile actually is, so the browser can pick the smallest
+   copy that still covers it. Measured rather than guessed: the grid is
+   auto-fill with a 300px minimum inside a 94vw page, so it holds one
+   column below about 650px of viewport and the image inside a card comes
+   out at 77vw, not the full 94vw the page uses. Above that the column
+   count grows and a tile settles between 300 and 450px. Overstating
+   these made a phone fetch the 900px copy for a 287px tile.
+   The lightbox is untouched and still loads the full-size drawing. */
+const TILE_SIZES = '(max-width: 650px) 77vw, 450px';
+
 function makeCard(w){
   const card = document.createElement('div');
   card.className = 'card';
   card.innerHTML = `
-    <div class="imgwrap"><img src="${w.image}" alt="${escapeHtml(w.display_alt)}" loading="lazy"></div>
+    <div class="imgwrap"><img src="${w.thumb || w.image}" ${w.srcset ? `srcset="${w.srcset}" sizes="${TILE_SIZES}"` : ''} alt="${escapeHtml(w.display_alt)}" loading="lazy"></div>
     <div class="card-meta">
       <h3>${escapeHtml(w.title)}</h3>
       <span class="tag">${escapeHtml(w.date_display || '')}</span>

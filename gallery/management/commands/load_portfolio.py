@@ -17,6 +17,8 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.files import File
+
+from gallery import thumbs
 from django.core.management.base import BaseCommand
 
 from gallery.models import Artwork
@@ -108,6 +110,9 @@ class Command(BaseCommand):
                 with open(path, "rb") as fh:
                     art.image.save(w["file"], File(fh), save=False)
             art.save()
+            # Small copies for the grid, so a tile shown at 400px does not
+            # pull down a 1800px file. See gallery/thumbs.py.
+            thumbs.build(art.image.name)
 
             created += is_new
             updated += not is_new
