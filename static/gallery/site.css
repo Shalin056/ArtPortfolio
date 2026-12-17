@@ -507,3 +507,44 @@ footer{background:var(--paper);padding:64px 0 40px;}
   .piece-nav a{max-width:100%;}
   .piece-next{text-align:left;}
 }
+
+/* ---- the jelly pill under the filter buttons -------------------------
+   One coloured pill sits behind the row and slides to whichever button
+   is active, squashing as it goes and settling with a slight overshoot.
+   It is a single element rather than a background on each button, which
+   is what lets it travel between them.
+
+   The pill is added by JavaScript, so .has-pill guards the rules that
+   strip the active button's own background: without that guard a visitor
+   whose scripts failed would see no highlight at all. */
+.filters{position:relative;}
+.filter-btn{position:relative;z-index:1;}
+
+.filter-pill{
+  position:absolute;left:0;top:0;z-index:0;
+  border-radius:20px;background:var(--ink);
+  pointer-events:none;opacity:0;
+  transform:translate3d(var(--x,0),var(--y,0),0) scale(var(--sx,1),var(--sy,1));
+  /* The overshoot in this curve is the whole effect: the pill goes a
+     little past the button and comes back. */
+  transition:
+    transform .5s cubic-bezier(.34,1.46,.54,1),
+    width      .5s cubic-bezier(.34,1.46,.54,1),
+    height     .3s ease,
+    opacity    .2s ease;
+}
+/* Stretch along the direction of travel while moving, then release. A
+   pill that only slides reads as mechanical; this is what makes it jelly. */
+.filter-pill.squish{--sx:1.14;--sy:.84;transition-duration:.22s,.22s,.22s,.2s;}
+
+.filters.has-pill .filter-btn.active{
+  background:transparent;border-color:transparent;color:var(--on-ink);
+}
+/* No transition while the pill is being placed for the first time, or
+   after a resize: it should appear where it belongs, not fly in. */
+.filter-pill.no-anim{transition:none;}
+
+@media (prefers-reduced-motion: reduce){
+  .filter-pill{transition:opacity .2s ease;}
+  .filter-pill.squish{--sx:1;--sy:1;}
+}

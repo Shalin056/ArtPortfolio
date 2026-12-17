@@ -103,11 +103,58 @@ function escapeHtml(str){
   return div.innerHTML;
 }
 
-document.getElementById('filters').addEventListener('click', (e) => {
+/* ---- the jelly pill -------------------------------------------------
+   A single coloured pill behind the filter row that travels to whichever
+   button is active. Its position is measured from the buttons rather than
+   written into the CSS, because the row wraps at narrow widths and the
+   buttons change width when the webfont finishes loading. */
+const filterBar = document.getElementById('filters');
+const pill = document.createElement('span');
+pill.className = 'filter-pill no-anim';
+pill.setAttribute('aria-hidden', 'true');
+filterBar.appendChild(pill);
+filterBar.classList.add('has-pill');
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let squishTimer;
+
+function movePill(animate){
+  const btn = filterBar.querySelector('.filter-btn.active');
+  if(!btn) return;
+  const bar = filterBar.getBoundingClientRect();
+  const box = btn.getBoundingClientRect();
+  if(!box.width) return;                    // row not laid out yet
+  if(!animate) pill.classList.add('no-anim');
+  pill.style.width  = box.width + 'px';
+  pill.style.height = box.height + 'px';
+  pill.style.setProperty('--x', (box.left - bar.left) + 'px');
+  pill.style.setProperty('--y', (box.top  - bar.top)  + 'px');
+  pill.style.opacity = '1';
+  if(!animate){
+    void pill.offsetWidth;                  // commit before re-enabling
+    pill.classList.remove('no-anim');
+    return;
+  }
+  if(reduceMotion) return;
+  clearTimeout(squishTimer);
+  pill.classList.add('squish');
+  squishTimer = setTimeout(() => pill.classList.remove('squish'), 230);
+}
+
+movePill(false);
+// The buttons are set in a webfont; until it loads they are the wrong
+// width and the pill would settle in the wrong place.
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => movePill(false));
+// Re-measure when the row reflows: a resize, or a wrap onto another line.
+if(window.ResizeObserver) new ResizeObserver(() => movePill(false)).observe(filterBar);
+window.addEventListener('resize', () => movePill(false));
+
+filterBar.addEventListener('click', (e) => {
   const btn = e.target.closest('.filter-btn');
   if(!btn) return;
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  movePill(true);
   currentFilter = btn.dataset.filter;
   renderGallery();
 });
