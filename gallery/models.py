@@ -15,6 +15,7 @@ class Artwork(models.Model):
         # background and glow are digital. A studio hiring for traditional
         # work should be able to tell which part of the page was drawn.
         MARKER_DIGITAL = "marker-digital", "Alcohol marker, digital colour"
+        DIGITAL = "digital", "Digital"
         MIXED = "mixed", "Mixed media"
 
     class Section(models.TextChoices):
@@ -84,9 +85,12 @@ class Artwork(models.Model):
         tags = [self.medium, self.section]
         if self.is_portrait:
             tags.append("portrait")
+        # Everything that is not graphite or ink files under colour, so no
+        # piece is reachable only from "All".
         if self.medium in {self.Medium.COL_ERASE, self.Medium.COLOURED_PENCIL,
                            self.Medium.ACRYLIC, self.Medium.MARKER,
-                           self.Medium.MARKER_DIGITAL}:
+                           self.Medium.MARKER_DIGITAL, self.Medium.DIGITAL,
+                           self.Medium.MIXED}:
             tags.append("colour")
         return tags
 

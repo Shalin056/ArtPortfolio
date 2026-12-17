@@ -107,17 +107,32 @@ def feature_payload():
 
 
 def gallery_index(request):
+    from gallery import content
+
     works = Artwork.objects.filter(is_published=True)
+    count = works.count()
     serialized = ArtworkSerializer(works, many=True, context={"request": request}).data
     works_json = json.dumps(list(serialized), cls=DjangoJSONEncoder)
+
+    # The link-preview description quotes how many pieces are on the site.
+    # Writing that number by hand meant it went stale the moment the
+    # selection changed, so site.json writes "{count}" and it is filled in
+    # here from the gallery itself.
+    site = content.site()
+    meta = dict(site.get("meta") or {})
+    for key in ("description", "title"):
+        if "{count}" in (meta.get(key) or ""):
+            meta[key] = meta[key].replace("{count}", str(count))
+    site = {**site, "meta": meta}
+
     return render(
         request,
         "gallery/index.html",
         {
             "works_json": works_json,
-            "work_count": works.count(),
+            "work_count": count,
             "medium_count": works.values("medium").distinct().count(),
             "features": feature_payload(),
-            "site": __import__("gallery.content", fromlist=["content"]).site(),
+            "site": site,
         },
     )
