@@ -139,9 +139,22 @@
       <label class="sr-only" for="search">Search the work</label>
       <input type="search" id="search" placeholder="Search for a character, a medium, anything"
              autocomplete="off" spellcheck="false">
+      {% comment %}
+         aria-controls names what this opens and aria-expanded says
+         whether it is open, so the panel is announced rather than
+         silently appearing. The count beside the word is for when it is
+         shut: without it, a narrowed gallery looks like the whole body
+         of work and there is nothing on screen saying otherwise.
+      {% endcomment %}
+      <button type="button" class="filter-toggle" id="filterToggle"
+              aria-expanded="false" aria-controls="filters">
+        <span>Filters</span>
+        <span class="filter-on" id="filterOn" hidden></span>
+      </button>
     </div>
 
     <div class="filters" id="filters">
+      <div class="filters-inner">
       <div class="filter-row" data-dim="kind">
         <span class="filter-label">Work</span>
         <button class="filter-btn" data-filter="design">Design</button>
@@ -166,6 +179,7 @@
         <span class="filter-label">Order</span>
         <button class="filter-btn active" data-filter="curated">Curated</button>
         <button class="filter-btn" data-filter="newest">Newest first</button>
+      </div>
       </div>
     </div>
 

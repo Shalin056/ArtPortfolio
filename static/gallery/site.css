@@ -705,7 +705,23 @@ footer{background:var(--paper);padding:64px 0 40px;}
 /* ---- the second filter row: who the drawing is of -------------------
    Both rows live in one .filters container so the jelly pill can travel
    between them; .filter-row provides the wrapping each row needs. */
-.filters{display:block;}
+/* Shut by default, opened by the button beside the search box. Three
+   rows of chips were most of a phone screen before a single drawing.
+
+   grid-template-rows 0fr -> 1fr rather than a height, because it opens to
+   whatever the rows actually need without that height being written down
+   anywhere - a fourth row, or a chip wrapping on a narrow screen, would
+   make a fixed height wrong. The inner wrapper is what makes it one
+   track to open; min-height:0 is what lets that track reach zero. */
+.filters{
+  display:grid;grid-template-rows:0fr;overflow:hidden;margin-bottom:0;
+  transition:grid-template-rows .34s ease,margin-bottom .34s ease;
+}
+.filters-inner{min-height:0;}
+.filters.is-open{grid-template-rows:1fr;margin-bottom:40px;}
+@media (prefers-reduced-motion:reduce){
+  .filters{transition:none;}
+}
 .filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
 .filter-row + .filter-row{
   margin-top:14px;padding-top:14px;
@@ -792,15 +808,38 @@ footer{background:var(--paper);padding:64px 0 40px;}
   position:absolute;width:1px;height:1px;padding:0;margin:-1px;
   overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
 }
-.filter-search{margin:0 0 18px;}
+.filter-search{margin:0 0 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
 .filter-search input{
-  width:100%;max-width:480px;padding:12px 18px;
+  /* A small basis so the box and the button share one line on a phone.
+     Wrapping cost a row, which is what hiding the chips was saving. */
+  flex:1 1 150px;min-width:0;max-width:480px;padding:12px 18px;
   border:1px solid var(--line);border-radius:24px;
   background:var(--paper);color:var(--text);
   font-family:var(--font-body);font-size:16.5px;
 }
 .filter-search input::placeholder{color:var(--text-mute);}
 .filter-search input:focus{outline:2px solid var(--ink);outline-offset:1px;border-color:transparent;}
+
+.filter-toggle{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;
+  padding:12px 20px;border:1px solid var(--line);border-radius:24px;
+  background:var(--paper);color:var(--text-mute);
+  font-family:var(--font-mono);font-size:12px;letter-spacing:.12em;
+  font-weight:700;text-transform:uppercase;cursor:pointer;
+  transition:color .18s,border-color .18s,background .18s;
+}
+.filter-toggle:hover{color:var(--text);border-color:var(--ink);}
+.filter-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+.filter-toggle[aria-expanded="true"]{
+  background:var(--ink);color:var(--on-ink);border-color:transparent;
+}
+/* How many are on, for when the panel is shut. */
+.filter-on{
+  min-width:18px;padding:1px 6px;border-radius:10px;
+  background:var(--ink);color:var(--on-ink);
+  font-size:11px;letter-spacing:0;text-align:center;
+}
+.filter-toggle[aria-expanded="true"] .filter-on{background:var(--on-ink);color:var(--ink);}
 
 /* Each row positions its own pill. */
 .filter-row{position:relative;}

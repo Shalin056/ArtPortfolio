@@ -133,6 +133,7 @@ function renderGallery(){
   const host = document.getElementById('gallery');
   const works = sortWorks(WORKS.filter(matches));
   visibleWorks = works;
+  showFilterCount();     // the badge is the only sign of a shut panel's filters
   host.innerHTML = '';
   host.className = 'gallery-sections';
   updateCounts();
@@ -277,6 +278,50 @@ function movePill(row, animate){
 }
 
 const moveAllPills = (animate) => filterRows.forEach(r => movePill(r, animate));
+
+/* ---- the filter panel ------------------------------------------------
+   Shut to begin with: three rows of chips stood between someone arriving
+   and the first drawing. The button beside the search box opens it. */
+const filterToggle = document.getElementById('filterToggle');
+const filterOn = document.getElementById('filterOn');
+
+/* Sorting is left out on purpose - it is always set to one thing or the
+   other, so counting it would mean the badge never read zero. The search
+   is left out because the words are still sitting in the box in plain
+   sight; this is only for what the shut panel is hiding. */
+const activeFilters = () =>
+  (state.kind !== 'all' ? 1 : 0) + (state.who !== 'all' ? 1 : 0);
+
+function showFilterCount(){
+  if(!filterOn) return;
+  const n = activeFilters();
+  filterOn.textContent = n ? String(n) : '';
+  filterOn.hidden = !n;
+}
+
+function setFiltersOpen(open){
+  if(!filterToggle) return;
+  filterBar.classList.toggle('is-open', open);
+  filterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if(!open) return;
+  /* Until this moment the rows were clipped to no height at all, so no
+     pill has ever been measured against a button that was really there.
+     Once while it opens, and again at the end, because the rows can wrap
+     differently as the panel grows. */
+  moveAllPills(false);
+  filterRows.forEach(revealActive);
+}
+
+if(filterToggle){
+  filterToggle.addEventListener('click', () => {
+    setFiltersOpen(!filterBar.classList.contains('is-open'));
+  });
+  filterBar.addEventListener('transitionend', (e) => {
+    if(e.propertyName === 'grid-template-rows' && filterBar.classList.contains('is-open')){
+      moveAllPills(false);
+    }
+  });
+}
 
 /* How many drawings each button would leave, given everything else that
    is already applied. A button that would leave none is dimmed and does
@@ -888,6 +933,10 @@ startHero();
    pills should be in place, not slide in from the corner. */
 readUrl();
 applyState(false);
+/* A link someone shared can land here already narrowed. Leaving the panel
+   shut would show a short gallery with nothing on screen saying why, so
+   it starts open when something is already applied. */
+if(activeFilters()) setFiltersOpen(true);
 
 /* ---- theme ---------------------------------------------------------
    Three states, not two: an explicit choice, or "follow the system",
