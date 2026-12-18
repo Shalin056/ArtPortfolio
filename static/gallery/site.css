@@ -820,26 +820,45 @@ footer{background:var(--paper);padding:64px 0 40px;}
 .filter-search input::placeholder{color:var(--text-mute);}
 .filter-search input:focus{outline:2px solid var(--ink);outline-offset:1px;border-color:transparent;}
 
+/* A round icon button, the same shape and size as the theme toggle in
+   the header, so the two read as the same kind of control.
+
+   A definite size, NOT align-self:stretch with aspect-ratio. Stretch
+   makes the height depend on the flex line, aspect-ratio then makes the
+   width depend on that height, and because this row wraps, the width
+   decides the line - so the browser chases its own tail and the page
+   stops responding. It does: this hung the tab.
+
+   46px is the search box beside it: 16.5px text, 12px of padding top
+   and bottom, and a 1px border each side. */
 .filter-toggle{
-  flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;
-  padding:12px 20px;border:1px solid var(--line);border-radius:24px;
-  background:var(--paper);color:var(--text-mute);
-  font-family:var(--font-mono);font-size:12px;letter-spacing:.12em;
-  font-weight:700;text-transform:uppercase;cursor:pointer;
+  flex:0 0 auto;width:46px;height:46px;position:relative;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);border-radius:50%;
+  background:var(--paper);color:var(--text-mute);cursor:pointer;
   transition:color .18s,border-color .18s,background .18s;
 }
-.filter-toggle:hover{color:var(--text);border-color:var(--ink);}
-.filter-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+.filter-toggle svg{width:20px;height:20px;display:block;}
+.filter-toggle:hover{color:var(--ink);border-color:var(--ink);}
+.filter-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
 .filter-toggle[aria-expanded="true"]{
   background:var(--ink);color:var(--on-ink);border-color:transparent;
 }
-/* How many are on, for when the panel is shut. */
+/* How many are on, for when the panel is shut. Sitting on the rim, with
+   a ring of page colour so it reads as a badge and not as part of the
+   funnel. */
 .filter-on{
-  min-width:18px;padding:1px 6px;border-radius:10px;
+  position:absolute;top:-3px;right:-3px;
+  min-width:19px;height:19px;padding:0 5px;
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:10px;border:2px solid var(--paper);
   background:var(--ink);color:var(--on-ink);
-  font-size:11px;letter-spacing:0;text-align:center;
+  font-family:var(--font-mono);font-size:11px;font-weight:700;line-height:1;
 }
-.filter-toggle[aria-expanded="true"] .filter-on{background:var(--on-ink);color:var(--ink);}
+/* The hidden attribute only sets display:none at browser level, and the
+   display above outranks it, so with nothing applied the badge stayed on
+   screen as an empty orange dot. */
+.filter-on[hidden]{display:none;}
 
 /* Each row positions its own pill. */
 .filter-row{position:relative;}

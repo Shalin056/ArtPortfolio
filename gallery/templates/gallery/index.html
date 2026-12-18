@@ -147,8 +147,17 @@
          of work and there is nothing on screen saying otherwise.
       {% endcomment %}
       <button type="button" class="filter-toggle" id="filterToggle"
-              aria-expanded="false" aria-controls="filters">
-        <span>Filters</span>
+              aria-expanded="false" aria-controls="filters" title="Filters">
+        {% comment %}
+           Real text rather than an aria-label, so the count beside it is
+           read out as part of the button's name: an aria-label would
+           replace everything inside and the "2" would go unsaid.
+        {% endcomment %}
+        <span class="sr-only">Filters</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M3.5 5h17l-6.5 7.6v6L10 21v-8.4z" fill="none" stroke="currentColor"
+                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
         <span class="filter-on" id="filterOn" hidden></span>
       </button>
     </div>
