@@ -81,21 +81,34 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
+/* Three faces, named once. Caveat is the handwritten one and carries the
+   headings, the logo and the nav; running text stays in Work Sans, which
+   is readable at paragraph length in a way handwriting is not. Caveat
+   also sits small for its point size, so anything set in it is scaled up
+   where it is used. */
+:root{
+  --font-display:'Caveat', 'Segoe Script', cursive;
+  --font-body:'Work Sans', sans-serif;
+  --font-mono:'IBM Plex Mono', monospace;
+}
+
 body{
   background:var(--paper);
   color:var(--text);
-  font-family:'Work Sans',sans-serif;
+  font-family:var(--font-body);
   font-weight:400;
   line-height:1.6;
   -webkit-font-smoothing:antialiased;
 }
 h1,h2,h3,.display{
-  font-family:'Fraunces',serif;
-  font-weight:600;
-  letter-spacing:-0.01em;
+  font-family:var(--font-display);
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1.12;
+  font-size:1.22em;        /* Caveat runs small; this restores the weight it had */
 }
 .mono{
-  font-family:'IBM Plex Mono',monospace;
+  font-family:var(--font-mono);
   letter-spacing:0.02em;
 }
 a{color:inherit;}
@@ -125,6 +138,9 @@ nav{
   max-width:100%;margin:0 auto;
 }
 .logo{
+  /* The whole lot is one link home: mark and name together, because
+     half of a name being clickable is worse than neither. */
+  text-decoration:none;color:inherit;
   display:inline-flex;align-items:center;gap:clamp(8px,0.9vw,12px);
   font-size:clamp(20px,1.9vw,26px);font-weight:600;min-width:0;
 }
@@ -143,9 +159,9 @@ nav{
   :root:not([data-theme="light"]) .logo .logo-dark{display:block;}
   :root:not([data-theme="light"]) .logo .logo-light{display:none;}
 }
-.logo-name{white-space:nowrap;}
+.logo-name{white-space:nowrap;font-family:var(--font-display);font-size:1.3em;font-weight:700;}
 .logo .logo-name span{color:var(--ink);}
-.navlinks{display:flex;gap:clamp(16px,2.2vw,32px);font-size:clamp(14.5px,1.2vw,17px);}
+.navlinks{display:flex;gap:clamp(16px,2.2vw,32px);font-family:var(--font-display);font-size:clamp(21px,1.85vw,27px);align-items:center;}
 .navlinks a{text-decoration:none;color:var(--text-mute);position:relative;padding:2px 0;}
 .navlinks a:hover{color:var(--text);}
 .navlinks a:focus-visible{outline:2px solid var(--ink);outline-offset:4px;}
@@ -173,13 +189,13 @@ nav{
 /* Theme switch */
 .theme-toggle{
   display:inline-flex;align-items:center;justify-content:center;
-  width:34px;height:34px;flex:none;margin-left:4px;
+  width:42px;height:42px;flex:none;margin-left:6px;
   background:transparent;border:1px solid var(--line);border-radius:50%;
   color:var(--text-mute);cursor:pointer;transition:all .15s ease;
 }
 .theme-toggle:hover{color:var(--ink);border-color:var(--ink);}
 .theme-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
-.theme-toggle svg{width:16px;height:16px;}
+.theme-toggle svg{width:20px;height:20px;}
 .theme-toggle .moon{display:none;}
 :root[data-theme="dark"] .theme-toggle .moon{display:block;}
 :root[data-theme="dark"] .theme-toggle .sun{display:none;}
@@ -248,7 +264,7 @@ nav{
 }
 .hero-cta{display:flex;gap:14px;flex-wrap:wrap;}
 .btn{
-  font-family:'Work Sans',sans-serif;font-size:clamp(13px,1vw,14.5px);font-weight:500;
+  font-family:var(--font-body);font-size:clamp(13px,1vw,14.5px);font-weight:500;
   padding:13px 24px;border-radius:2px;text-decoration:none;
   border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
   transition:all .15s ease;
@@ -287,7 +303,7 @@ nav{
 .hero-figure figcaption span{transition:opacity .3s ease;}
 .hero-figure figcaption{
   position:absolute;bottom:14px;left:14px;right:14px;
-  font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-mute);
+  font-family:var(--font-mono);font-size:11px;color:var(--text-mute);
   display:flex;justify-content:space-between;
 }
 
@@ -310,8 +326,8 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
   display:flex;gap:10px;flex-wrap:wrap;margin-bottom:40px;
 }
 .filter-btn{
-  font-family:'IBM Plex Mono',monospace;font-size:12px;
-  padding:8px 16px;border:1px solid var(--line-dark);border-radius:20px;
+  font-family:var(--font-mono);font-size:14.5px;
+  padding:9px 18px;border:1px solid var(--line-dark);border-radius:22px;
   background:transparent;cursor:pointer;color:var(--text-mute);
   transition:all .15s ease;
 }
@@ -326,7 +342,7 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
   margin:48px 0 20px;padding-bottom:10px;border-bottom:1px solid var(--line);
 }
 .gallery-sections .group-head:first-child{margin-top:8px;}
-.group-head h3{font-family:'Fraunces',serif;font-size:clamp(17px,1.7vw,22px);font-weight:600;}
+.group-head h3{font-family:var(--font-display);font-size:clamp(21px,2.1vw,28px);font-weight:700;}
 .group-head span{font-size:11px;color:var(--text-mute);letter-spacing:.08em;text-transform:uppercase;}
 
 /* Section lead image. contain, not cover: these are whole drawings,
@@ -335,6 +351,7 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
    for the same reason. The box is tall enough that a portrait sheet is
    still readable rather than a stamp in the middle of a band. */
 .band{
+  position:relative;
   margin:0 0 clamp(18px,2.4vw,30px);
   border:1px solid var(--line);background:var(--mount);
   overflow:hidden;line-height:0;
@@ -343,6 +360,23 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
   width:100%;height:clamp(230px,30vw,420px);
   object-fit:contain;display:block;
 }
+/* The blurred fill behind the band. A tall sheet shown whole leaves a
+   wide black field either side of it; this fills that with the drawing's
+   own tone instead, so the band reads as one thing rather than a picture
+   marooned in a box. scale pushes the blurred edges past the box, so the
+   blur does not fade out to nothing at the sides. */
+/* .band .band-bg, not .band-bg: the `.band img` rule above is the more
+   specific of the two and was letterboxing this copy as well, which is
+   exactly what it is here to hide. */
+.band .band-bg{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;
+  filter:blur(38px) saturate(1.1);
+  transform:scale(1.2);
+  opacity:.62;
+  z-index:0;pointer-events:none;
+}
+.band .band-img{position:relative;z-index:1;}
 /* Past this width the page is almost always a zoomed-out window. The 420px
    ceiling above is right for a real screen and wrong here: the band keeps
    growing wider while its height stays fixed, so a portrait drawing
@@ -369,12 +403,28 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
 /* contain, not cover: these are design sheets with labels and margins at the
    edges, so cropping them to a fixed ratio cuts off the actual content. */
 .card .imgwrap{overflow:hidden;background:var(--mount);aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;}
+/* A frame per shape, so the drawing nearly fills it instead of floating
+   in a box built for a different proportion. object-fit stays contain:
+   cropping someone's drawing to make a grid tidy is not a trade worth
+   making. */
+.card.shape-tall   .imgwrap{aspect-ratio:4/5;}
+.card.shape-square .imgwrap{aspect-ratio:1/1;}
+.card.shape-wide   .imgwrap{aspect-ratio:4/3;}
 .card img{width:100%;height:100%;object-fit:contain;transition:transform .3s ease;}
 .card:hover img{transform:scale(1.02);}
 .card .imgwrap:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
-.card-meta{padding:14px 2px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
-.card-meta h3{font-size:clamp(14px,1.15vw,17px);font-weight:500;font-family:'Fraunces',serif;}
-.card-meta .tag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-mute);white-space:nowrap;padding-top:3px;}
+.card-meta{padding:14px 2px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;}
+.card-meta h3{font-size:clamp(17px,1.45vw,21px);font-weight:600;font-family:var(--font-display);line-height:1.2;}
+/* nowrap keeps "Graphite - February 2026" on one line, which is right
+   on a wide card and wrong on a narrow one: on a phone it ran past the
+   edge and gave the whole page a sideways scroll. It now drops under
+   the title instead, and min-width:0 lets it shrink rather than forcing
+   the row open. */
+.card-meta .tag{font-family:var(--font-mono);font-size:11px;color:var(--text-mute);white-space:nowrap;padding-top:3px;min-width:0;}
+@media (max-width:560px){
+  .card-meta{flex-direction:column;gap:3px;}
+  .card-meta .tag{white-space:normal;padding-top:0;}
+}
 
 .empty-msg{
   grid-column:1/-1;text-align:center;padding:60px 0;color:var(--text-mute);font-size:14px;
@@ -390,8 +440,8 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
 .about p{font-size:clamp(15px,1.15vw,17px);color:var(--text-inv-mute);max-width:52ch;margin-bottom:16px;}
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-content:start;}
 .stat{border-top:1px solid rgba(243,242,238,0.2);padding-top:14px;}
-.stat .num{font-family:'Fraunces',serif;font-size:clamp(28px,3.1vw,40px);color:var(--text-inv);}
-.stat .lbl{font-size:12px;color:var(--text-inv-mute);font-family:'IBM Plex Mono',monospace;margin-top:4px;}
+.stat .num{font-family:var(--font-display);font-size:clamp(36px,3.9vw,52px);color:var(--text-inv);}
+.stat .lbl{font-size:12px;color:var(--text-inv-mute);font-family:var(--font-mono);margin-top:4px;}
 
 footer{background:var(--paper);padding:64px 0 40px;}
 .contact-row{
@@ -411,18 +461,102 @@ footer{background:var(--paper);padding:64px 0 40px;}
 .contact-links a:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:2px;}
 .foot-bottom{display:flex;justify-content:space-between;font-size:12px;color:var(--text-mute);flex-wrap:wrap;gap:8px;}
 
+/* The opened drawing. It used to be an image and a caption, centred.
+   It now also carries a note box and a panel of related work, which is
+   more than a viewport holds, so the whole overlay scrolls rather than
+   the image shrinking to make room. */
 .lightbox{
-  position:fixed;inset:0;background:rgba(10,10,10,0.94);z-index:1000;
-  display:none;align-items:center;justify-content:center;padding:40px;
+  position:fixed;inset:0;background:#080808;z-index:1000;
+  display:none;padding:40px;overflow-y:auto;overscroll-behavior:contain;
 }
-.lightbox.open{display:flex;}
-.lightbox-inner{max-width:900px;max-height:90vh;display:flex;flex-direction:column;gap:16px;align-items:center;}
-.lightbox img{max-height:76vh;width:auto;object-fit:contain;box-shadow:0 30px 70px rgba(0,0,0,0.6);}
-.lightbox-cap{display:flex;justify-content:space-between;width:100%;color:var(--text-inv-mute);font-size:13px;gap:16px;}
-.lightbox-cap h3{color:#fff;font-size:18px;}
+.lightbox.open{display:block;}
+.lightbox-inner{
+  max-width:1180px;margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:28px;align-items:start;
+}
+/* Held to roughly the width of a drawing, so the caption and the note
+   box line up under the image instead of running past both its sides. */
+.lightbox-stage{
+  display:flex;flex-direction:column;gap:16px;align-items:center;
+  min-width:0;max-width:760px;margin:0 auto;
+}
+.lightbox-stage img{
+  max-height:72vh;max-width:100%;width:auto;object-fit:contain;
+  box-shadow:0 30px 70px rgba(0,0,0,0.6);
+}
+.lightbox-cap{
+  display:flex;justify-content:space-between;align-items:baseline;width:100%;
+  color:var(--text-inv-mute);font-size:13px;gap:16px;flex-wrap:wrap;
+}
+.lightbox-cap h3{color:#fff;font-size:21px;}
+.lightbox-count{font-family:var(--font-mono);font-size:11px;white-space:nowrap;}
+/* A white cross on nothing disappears the moment it sits over a white
+   sheet of paper, which on a phone is most drawings. It carries its own
+   dark disc so it can always be found. */
 .lightbox-close{
-  position:absolute;top:24px;right:32px;background:none;border:none;color:#fff;font-size:28px;cursor:pointer;
-  width:40px;height:40px;
+  position:fixed;top:24px;right:32px;border:none;color:#fff;
+  background:rgba(12,12,12,.72);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  border-radius:50%;
+  font-size:26px;line-height:1;cursor:pointer;width:42px;height:42px;z-index:6;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s ease;
+}
+.lightbox-close:hover{background:rgba(0,0,0,.9);}
+.lightbox-close:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+
+/* Step to the next drawing. Fixed rather than absolute so they stay
+   reachable once the overlay is scrolled down to the note box. */
+.lightbox-arrow{
+  position:fixed;top:50%;transform:translateY(-50%);z-index:2;
+  width:46px;height:64px;border:none;border-radius:8px;cursor:pointer;
+  background:rgba(255,255,255,0.08);color:#fff;font-size:30px;line-height:1;
+}
+.lightbox-arrow:hover{background:rgba(255,255,255,0.18);}
+.lightbox-arrow:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
+.lightbox-prev{left:14px;}
+.lightbox-next{right:14px;}
+.lightbox-arrow[hidden]{display:none;}
+.lightbox-steps{display:flex;gap:8px;}
+
+/* Related work, so one drawing leads to the next. */
+.lightbox-side{position:sticky;top:0;min-width:0;}
+.lightbox-side[hidden]{display:none;}
+.lightbox-side h4{
+  color:var(--text-inv-mute);font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.14em;text-transform:uppercase;margin:0 0 12px;font-weight:500;
+}
+.lb-related{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.lb-rel{
+  padding:0;border:1px solid rgba(255,255,255,0.14);border-radius:8px;
+  background:none;cursor:pointer;overflow:hidden;aspect-ratio:1;
+}
+.lb-rel img{width:100%;height:100%;object-fit:cover;display:block;}
+.lb-rel:hover{border-color:var(--ink);}
+.lb-rel:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+
+/* The note box inside the lightbox sits on the dark overlay, so it
+   needs the inverse text colours the page version does not. */
+.lb-note{margin-top:28px;width:100%;max-width:560px;border-top-color:rgba(255,255,255,0.14);}
+.lb-note h2{color:#fff;}
+.lb-note .note-intro{color:var(--text-inv-mute);}
+.lb-note .note-field > span{color:var(--text-inv-mute);}
+.lb-note .note-field input,.lb-note .note-field textarea{
+  background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.18);color:#fff;
+}
+.lb-note .note-status{color:var(--text-inv-mute);}
+
+@media (max-width:900px){
+  .lightbox{padding:20px 14px 40px;}
+  .lightbox-inner{grid-template-columns:minmax(0,1fr);}
+  .lightbox-side{position:static;margin-top:8px;}
+  .lb-related{grid-template-columns:repeat(4,1fr);}
+  /* Back into the caption row: a narrow screen has no margin either side
+     of the drawing, so pinned arrows would sit on top of the words. */
+  .lightbox-arrow{
+    position:static;transform:none;
+    width:52px;height:38px;font-size:24px;
+  }
 }
 
 /* Below this the two-column bands have to stack. That is a structural
@@ -489,7 +623,7 @@ footer{background:var(--paper);padding:64px 0 40px;}
   font-size:clamp(1.3rem,2.6vw,2rem);margin:0 0 .4em;line-height:1.2;
 }
 .piece-meta{
-  font-family:'IBM Plex Mono',monospace;font-size:.82rem;
+  font-family:var(--font-mono);font-size:.82rem;
   letter-spacing:.04em;text-transform:uppercase;opacity:.7;margin:0 0 .9em;
 }
 .piece-desc{max-width:62ch;margin:0;line-height:1.65;opacity:.9;}
@@ -522,7 +656,7 @@ footer{background:var(--paper);padding:64px 0 40px;}
 
 .filter-pill{
   position:absolute;left:0;top:0;z-index:0;
-  border-radius:20px;background:var(--ink);
+  border-radius:22px;background:var(--ink);
   pointer-events:none;opacity:0;
   transform:translate3d(var(--x,0),var(--y,0),0) scale(var(--sx,1),var(--sy,1));
   /* The overshoot in this curve is the whole effect: the pill goes a
@@ -548,3 +682,461 @@ footer{background:var(--paper);padding:64px 0 40px;}
   .filter-pill{transition:opacity .2s ease;}
   .filter-pill.squish{--sx:1;--sy:1;}
 }
+
+/* ---- the second filter row: who the drawing is of -------------------
+   Both rows live in one .filters container so the jelly pill can travel
+   between them; .filter-row provides the wrapping each row needs. */
+.filters{display:block;}
+.filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.filter-row + .filter-row{
+  margin-top:14px;padding-top:14px;
+  border-top:1px solid var(--line);
+}
+.filter-label{
+  font-family:var(--font-mono);font-size:12px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--text-mute);margin-right:6px;
+}
+@media (max-width:560px){
+  .filter-label{width:100%;margin-bottom:2px;}
+}
+
+/* ---- leave a note ---------------------------------------------------- */
+.note-box{
+  max-width:620px;margin:56px auto 0;padding-top:34px;
+  border-top:1px solid var(--line);
+}
+.note-box h2{font-size:1.5em;margin:0 0 4px;}
+.note-intro{color:var(--text-mute);font-size:14px;margin:0 0 18px;}
+.note-field{display:block;margin-bottom:14px;}
+.note-field > span{
+  display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--text-mute);margin-bottom:6px;
+}
+.note-field > span em{font-style:normal;opacity:.7;}
+.note-field input,.note-field textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--paper);color:var(--text);
+  font-family:var(--font-body);font-size:15px;line-height:1.5;
+}
+.note-field textarea{resize:vertical;min-height:96px;}
+.note-field input:focus,.note-field textarea:focus{
+  outline:2px solid var(--ink);outline-offset:1px;border-color:transparent;
+}
+/* The honeypot. Hidden from sight and from screen readers, but still a
+   real field, so a script that fills every input gives itself away. */
+.note-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}
+.note-send{
+  padding:10px 24px;border:1px solid var(--ink);border-radius:20px;
+  background:var(--ink);color:var(--on-ink);cursor:pointer;
+  font-family:var(--font-display);font-size:19px;font-weight:700;
+}
+.note-send:hover{filter:brightness(1.08);}
+.note-send:disabled{opacity:.55;cursor:default;}
+.note-status{font-size:14px;margin:12px 0 0;min-height:1.2em;}
+.note-status.is-good{color:var(--ink);}
+.note-status.is-bad{color:#c0392b;}
+
+/* ---- the comments on a drawing --------------------------------------- */
+.note-list{margin:0 0 22px;}
+.note-item{padding:12px 0;border-bottom:1px solid var(--line);}
+.note-item:first-child{padding-top:0;}
+.note-item-head{
+  display:flex;justify-content:space-between;align-items:baseline;
+  gap:12px;margin-bottom:4px;
+}
+.note-who{font-weight:600;font-size:14px;}
+.note-when{
+  font-family:var(--font-mono);font-size:10.5px;color:var(--text-mute);
+  white-space:nowrap;
+}
+.note-text{margin:0;font-size:14.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;}
+.note-empty{margin:0 0 4px;color:var(--text-mute);font-size:14px;}
+
+/* On the dark overlay inside the opened drawing. */
+.lb-note .note-item{border-bottom-color:rgba(255,255,255,0.12);}
+.lb-note .note-who{color:#fff;}
+.lb-note .note-when,.lb-note .note-empty{color:var(--text-inv-mute);}
+.lb-note .note-text{color:rgba(255,255,255,0.86);}
+/* Long threads get their own scroll rather than pushing the form off. */
+.lb-note .note-list{max-height:40vh;overflow-y:auto;}
+
+/* ---- search, counts, and the filter rows on a narrow screen ---------- */
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+.filter-search{margin:0 0 18px;}
+.filter-search input{
+  width:100%;max-width:480px;padding:12px 18px;
+  border:1px solid var(--line);border-radius:24px;
+  background:var(--paper);color:var(--text);
+  font-family:var(--font-body);font-size:16.5px;
+}
+.filter-search input::placeholder{color:var(--text-mute);}
+.filter-search input:focus{outline:2px solid var(--ink);outline-offset:1px;border-color:transparent;}
+
+/* Each row positions its own pill. */
+.filter-row{position:relative;}
+.chip-n{
+  margin-left:8px;font-family:var(--font-mono);font-size:12px;
+  opacity:.6;vertical-align:0;
+}
+.filter-btn.is-empty{opacity:.3;cursor:default;}
+.filter-btn:disabled{pointer-events:none;}
+.empty-clear{
+  margin-top:12px;padding:8px 18px;border:1px solid var(--ink);border-radius:20px;
+  background:none;color:var(--ink);cursor:pointer;
+  font-family:var(--font-display);font-size:17px;font-weight:700;
+}
+.empty-clear:hover{background:var(--ink);color:var(--on-ink);}
+
+/* Below this the two rows of buttons were taller than the screen: 11
+   lines of them, 68% of a phone, before a single drawing. They become
+   one line each that scrolls sideways instead. */
+@media (max-width:760px){
+  .filter-row{
+    flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    padding-bottom:2px;
+  }
+  .filter-row::-webkit-scrollbar{display:none;}
+  .filter-btn{flex:0 0 auto;}
+  /* width:100% comes from the 560px rule above and would take the whole
+     row now that it no longer wraps. */
+  .filter-label{position:sticky;left:0;z-index:2;background:var(--paper);
+                padding-right:6px;width:auto;margin-bottom:0;flex:0 0 auto;}
+  .filter-row + .filter-row{margin-top:10px;padding-top:10px;}
+}
+
+/* ---- zoom into a drawing --------------------------------------------- */
+.lightbox-stage img{cursor:zoom-in;}
+.lightbox-stage img.zoomed{
+  max-height:none;max-width:none;width:auto;height:auto;cursor:zoom-out;
+}
+/* Zoomed the drawing is wider than the window, so the overlay has to
+   scroll sideways as well, and the stage must not squeeze it back. */
+.lightbox.is-zoomed{overflow:auto;}
+.lightbox.is-zoomed .lightbox-inner{grid-template-columns:minmax(0,1fr);max-width:none;}
+.lightbox.is-zoomed .lightbox-stage{max-width:none;}
+.lightbox.is-zoomed .lightbox-side{display:none;}
+.lightbox-zoom{
+  background:none;border:1px solid rgba(255,255,255,0.25);border-radius:14px;
+  color:var(--text-inv-mute);cursor:pointer;padding:3px 11px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;
+  text-transform:uppercase;white-space:nowrap;
+}
+.lightbox-zoom:hover{color:#fff;border-color:#fff;}
+
+/* ---- switching theme: light spreading out of the button -------------
+   The browser takes a picture of the page before and after, and these
+   rules decide which picture sits on top. Going light, the new page is
+   on top and a circle opens out of the button. Going dark, the old lit
+   page is on top and the circle closes back into it, so the light looks
+   like it is being drawn in rather than painted over.
+
+   The default cross-fade is switched off, or it would wash the two
+   pictures together while the circle moves. */
+::view-transition-old(root),
+::view-transition-new(root){
+  animation:none;
+  mix-blend-mode:normal;
+}
+:root.vt-to-light::view-transition-old(root){z-index:0;}
+:root.vt-to-light::view-transition-new(root){z-index:1;}
+:root.vt-to-dark::view-transition-old(root){z-index:1;}
+:root.vt-to-dark::view-transition-new(root){z-index:0;}
+
+/* The same gesture by hand, where view transitions are not available.
+   The mask that softens its edge is set from script, with the sweep. */
+.theme-veil{
+  position:fixed;inset:0;z-index:4000;pointer-events:none;
+}
+
+/* The face the button is left showing lights up with what it took in:
+   the sun a warm yellow, the moon a milky white. Two and a half
+   seconds, and many stops along the way — a glow that moves in three
+   jumps reads as a blink however long you make it.
+
+   The icons are drawn in currentColor, so shifting the colour carries
+   the strokes with it and the whole face warms rather than just
+   gaining a halo around it. */
+.theme-toggle.is-glowing{animation-duration:2.5s;animation-timing-function:cubic-bezier(.33,0,.25,1);}
+.theme-toggle.is-glowing svg{animation-duration:2.5s;animation-timing-function:cubic-bezier(.33,0,.25,1);}
+
+.theme-toggle.glow-sun{animation-name:halo-sun;}
+.theme-toggle.glow-sun .sun{animation-name:face-sun;}
+.theme-toggle.glow-moon{animation-name:halo-moon;}
+.theme-toggle.glow-moon .moon{animation-name:face-moon;}
+
+@keyframes halo-sun{
+  0%   {box-shadow:0 0 0    0   rgba(255,198,44,0);   border-color:var(--line);}
+  18%  {box-shadow:0 0 11px 2px rgba(255,198,44,.28); border-color:rgba(255,198,44,.4);}
+  36%  {box-shadow:0 0 21px 6px rgba(255,201,60,.6);  border-color:rgba(255,201,60,.72);}
+  48%  {box-shadow:0 0 28px 9px rgba(255,208,80,.76); border-color:rgba(255,208,80,.85);}
+  64%  {box-shadow:0 0 22px 7px rgba(255,201,60,.52); border-color:rgba(255,201,60,.6);}
+  82%  {box-shadow:0 0 12px 3px rgba(255,198,44,.2);  border-color:rgba(255,198,44,.26);}
+  100% {box-shadow:0 0 0    0   rgba(255,198,44,0);   border-color:var(--line);}
+}
+@keyframes face-sun{
+  0%   {filter:drop-shadow(0 0 0 rgba(255,205,60,0));    color:inherit;transform:scale(1);}
+  18%  {filter:drop-shadow(0 0 3px rgba(255,205,60,.4)); color:#ffcf4a;transform:scale(1.05);}
+  36%  {filter:drop-shadow(0 0 7px rgba(255,208,70,.78));color:#ffc93c;transform:scale(1.13);}
+  48%  {filter:drop-shadow(0 0 10px rgba(255,214,95,.95));color:#ffc420;transform:scale(1.17);}
+  64%  {filter:drop-shadow(0 0 7px rgba(255,208,70,.6)); color:#ffc93c;transform:scale(1.1);}
+  82%  {filter:drop-shadow(0 0 3px rgba(255,205,60,.24));color:#ffcf4a;transform:scale(1.03);}
+  100% {filter:drop-shadow(0 0 0 rgba(255,205,60,0));    color:inherit;transform:scale(1);}
+}
+@keyframes halo-moon{
+  0%   {box-shadow:0 0 0    0   rgba(244,242,233,0);   border-color:var(--line);}
+  18%  {box-shadow:0 0 11px 2px rgba(244,242,233,.22); border-color:rgba(244,242,233,.34);}
+  36%  {box-shadow:0 0 21px 6px rgba(246,244,236,.5);  border-color:rgba(246,244,236,.62);}
+  48%  {box-shadow:0 0 28px 9px rgba(250,248,242,.66); border-color:rgba(250,248,242,.76);}
+  64%  {box-shadow:0 0 22px 7px rgba(246,244,236,.44); border-color:rgba(246,244,236,.52);}
+  82%  {box-shadow:0 0 12px 3px rgba(244,242,233,.17); border-color:rgba(244,242,233,.22);}
+  100% {box-shadow:0 0 0    0   rgba(244,242,233,0);   border-color:var(--line);}
+}
+@keyframes face-moon{
+  0%   {filter:drop-shadow(0 0 0 rgba(246,244,236,0));     color:inherit;transform:scale(1);}
+  18%  {filter:drop-shadow(0 0 3px rgba(246,244,236,.38)); color:#efece2;transform:scale(1.05);}
+  36%  {filter:drop-shadow(0 0 7px rgba(248,246,239,.72)); color:#f6f4ec;transform:scale(1.13);}
+  48%  {filter:drop-shadow(0 0 11px rgba(252,250,245,.9)); color:#fbf9f3;transform:scale(1.17);}
+  64%  {filter:drop-shadow(0 0 7px rgba(248,246,239,.56)); color:#f6f4ec;transform:scale(1.1);}
+  82%  {filter:drop-shadow(0 0 3px rgba(246,244,236,.22)); color:#efece2;transform:scale(1.03);}
+  100% {filter:drop-shadow(0 0 0 rgba(246,244,236,0));     color:inherit;transform:scale(1);}
+}
+
+@media (prefers-reduced-motion: reduce){
+  ::view-transition-old(root),
+  ::view-transition-new(root){animation:none;}
+  .theme-toggle.is-glowing,
+  .theme-toggle.is-glowing svg,
+  .theme-toggle.glow-sun,.theme-toggle.glow-sun .sun,
+  .theme-toggle.glow-moon,.theme-toggle.glow-moon .moon{animation:none;}
+}
+
+/* ---- the marker pen writing "Loading..." ---------------------------
+   A pen travels left to right while the word is uncovered behind it, so
+   the letters appear as the nib passes over them. The word is real text
+   in the handwriting face rather than a drawn path, which means it
+   follows the theme, scales, and can be read aloud by a screen reader.
+
+   Two animations on the same clock: one uncovers the word, one carries
+   the pen. A third, faster one gives the pen a small bob, the way a
+   hand moves while writing. */
+.penload{
+  position:relative;display:inline-block;
+  font-family:var(--font-display);font-weight:600;
+  font-size:clamp(20px,2.4vw,26px);line-height:1.1;
+  color:var(--text-mute);
+  padding-top:16px;
+}
+.penload-ink{
+  display:inline-block;white-space:nowrap;
+  clip-path:inset(0 100% 0 0);
+  animation:penwrite 2.9s cubic-bezier(.45,.05,.5,.95) infinite;
+}
+.penload-nib{
+  position:absolute;left:0;bottom:2px;width:0;height:0;
+  animation:pennib 2.9s cubic-bezier(.45,.05,.5,.95) infinite;
+}
+.penload-nib i{
+  position:absolute;left:-3px;bottom:-2px;
+  display:block;width:7px;height:23px;border-radius:2px 2px 1px 1px;
+  /* barrel, then the band, then the chisel tip */
+  background:linear-gradient(var(--pen-body,#2d2d2d) 0 58%,
+                             #f08a24 58% 72%,
+                             var(--pen-tip,#9a9a9a) 72% 100%);
+  transform-origin:50% 100%;
+  animation:penbob .34s ease-in-out infinite;
+}
+:root[data-theme="dark"] .penload-nib i{--pen-body:#e6e6e6;--pen-tip:#bdbdbd;}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .penload-nib i{--pen-body:#e6e6e6;--pen-tip:#bdbdbd;}
+}
+@keyframes penwrite{
+  0%,6%  {clip-path:inset(0 100% 0 0);opacity:1;}
+  60%    {clip-path:inset(0 0 0 0);opacity:1;}
+  86%    {clip-path:inset(0 0 0 0);opacity:1;}
+  100%   {clip-path:inset(0 0 0 0);opacity:0;}
+}
+@keyframes pennib{
+  0%     {left:0;opacity:0;}
+  6%     {left:0;opacity:1;}
+  60%    {left:100%;opacity:1;}
+  72%    {left:100%;opacity:0;}
+  100%   {left:0;opacity:0;}
+}
+@keyframes penbob{
+  0%,100%{transform:rotate(26deg) translateY(0);}
+  50%    {transform:rotate(29deg) translateY(-1.5px);}
+}
+.penload-plain{display:none;}
+
+/* Written out once, standing still, for anyone who asked for less
+   motion: the point is to say the page is working, not to perform. */
+@media (prefers-reduced-motion: reduce){
+  .penload-ink{animation:none;clip-path:none;}
+  .penload-nib{display:none;}
+}
+
+/* ---- your own comments ---------------------------------------------
+   These controls appear only on comments this browser holds the key to,
+   so most readers never see them at all. "yours" is there because a
+   stranger's comment and your own otherwise look identical. */
+.note-tools{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin-top:8px;
+}
+.note-mine{
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink);
+  border:1px solid var(--ink);border-radius:10px;padding:1px 7px;
+  opacity:.85;
+}
+.note-tool{
+  font-family:var(--font-mono);font-size:12px;
+  background:none;border:0;padding:2px 0;cursor:pointer;
+  color:var(--text-mute);border-bottom:1px solid transparent;
+  transition:color .15s ease,border-color .15s ease;
+}
+.note-tool:hover{color:var(--text);border-bottom-color:var(--text-mute);}
+.note-tool:disabled{opacity:.5;cursor:default;}
+.note-tool-del:hover{color:#c2452d;border-bottom-color:#c2452d;}
+.note-tool-say{font-family:var(--font-mono);font-size:11.5px;color:#c2452d;}
+
+.note-edit{margin-top:8px;}
+.note-edit-text{
+  width:100%;box-sizing:border-box;resize:vertical;
+  font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--paper);color:var(--text);
+}
+.note-edit-bar{display:flex;align-items:center;gap:12px;margin-top:7px;}
+.note-tool-save{color:var(--ink);font-weight:700;}
+.note-edit-say{font-family:var(--font-mono);font-size:11.5px;color:var(--text-mute);}
+
+/* The comment box inside an opened drawing is on a dark panel whatever
+   the page theme is, so these have to be set there too. */
+.lb-note .note-edit-text{
+  background:#141414;color:#eee;border-color:#333;
+}
+.lb-note .note-tool{color:#9a9a9a;}
+.lb-note .note-tool:hover{color:#fff;border-bottom-color:#777;}
+.lb-note .note-edit-say{color:#9a9a9a;}
+.lb-note .penload{color:#9a9a9a;}
+.lb-note .penload-nib i{--pen-body:#e6e6e6;--pen-tip:#bdbdbd;}
+
+/* The line that says whose drawings these are. Quiet on purpose: it is
+   a statement of fact for anyone who looks, not a warning to everyone
+   who does not. */
+.foot-rights{
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.04em;
+  color:var(--text-mute);opacity:.8;
+}
+.foot-bottom{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;}
+@media (max-width:560px){
+  .foot-bottom{flex-direction:column;gap:6px;}
+}
+
+
+/* ---- fixes found by walking the site as a visitor -------------------
+
+   The gallery holds still while a drawing is open. Without this, a
+   scroll inside the drawing runs on into the page behind once the
+   overlay reaches its end, so closing lands you somewhere you never
+   chose. */
+:root.is-locked, :root.is-locked body{overflow:hidden;}
+
+/* On a narrow screen the close button is pinned to the top right of the
+   window while the caption row scrolls underneath it, so the two met and
+   the cross landed on top of Next. The steps move to the left of the row
+   instead, where nothing is pinned. */
+@media (max-width:900px){
+  .lightbox-steps{order:-1;margin-right:auto;}
+  .lightbox-arrow{
+    background:rgba(12,12,12,.72);border:1px solid rgba(255,255,255,.18);
+    border-radius:8px;color:#fff;
+  }
+  .lightbox-cap{padding-right:52px;}
+}
+
+/* A comment is a stranger's text, and spam arrives as one unbroken URL.
+   Left alone it pushed the whole overlay sideways. Long words now break
+   rather than the layout. min-width:0 is what lets a flex child shrink
+   below the width of its own content. */
+.note-item{min-width:0;}
+.note-item-head{min-width:0;flex-wrap:wrap;gap:4px 12px;}
+.note-who, .note-text, .note-when{min-width:0;overflow-wrap:anywhere;word-break:break-word;}
+.note-text{white-space:pre-wrap;}
+.note-list{min-width:0;}
+
+/* ---- asking about one drawing -------------------------------------- */
+.lightbox-ask, .piece-ask a{
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.05em;
+  text-transform:uppercase;text-decoration:none;
+  border:1px solid currentColor;border-radius:20px;padding:6px 14px;
+  white-space:nowrap;transition:all .15s ease;
+}
+.lightbox-ask{color:var(--text-inv-mute);}
+.lightbox-ask:hover{color:#fff;border-color:#fff;}
+.lightbox-ask[hidden]{display:none;}
+.piece-ask{margin:26px 0 0;}
+.piece-ask a{color:var(--text-mute);}
+.piece-ask a:hover{color:var(--ink);border-color:var(--ink);}
+
+/* ---- what is either side, in the opened drawing ---------------------
+   Pinned beside the drawing on a wide screen, where there is room to
+   spare. Below that the drawing already fills the width, so they come
+   off rather than being squeezed. */
+.lb-peek{
+  position:fixed;top:50%;transform:translateY(-50%);z-index:3;
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  width:104px;padding:9px;cursor:pointer;
+  background:rgba(18,18,18,.72);border:1px solid rgba(255,255,255,.12);
+  border-radius:12px;color:var(--text-inv-mute);
+  opacity:.55;transition:opacity .18s ease,border-color .18s ease;
+}
+.lb-peek:hover{opacity:1;border-color:rgba(255,255,255,.4);color:#fff;}
+.lb-peek:focus-visible{opacity:1;outline:2px solid #fff;outline-offset:2px;}
+.lb-peek img{width:100%;height:76px;object-fit:cover;border-radius:6px;display:block;}
+.lb-peek span{
+  font-family:var(--font-mono);font-size:10px;line-height:1.3;text-align:center;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+.lb-peek-prev{left:14px;}
+.lb-peek-next{right:14px;}
+.lb-peek[hidden]{display:none;}
+/* Not while the drawing is open at full size: the point then is the
+   drawing, and these would sit on top of it. */
+.lightbox.is-zoomed .lb-peek{display:none;}
+@media (max-width:1180px){
+  .lb-peek{display:none;}
+}
+
+/* ---- previous and next on a drawing's own page ---------------------- */
+.piece-nav{display:flex;justify-content:space-between;gap:16px;margin-top:40px;flex-wrap:wrap;}
+.piece-step{
+  display:flex;align-items:center;gap:12px;text-decoration:none;
+  color:var(--text);border:1px solid var(--line);border-radius:12px;
+  padding:10px 14px;max-width:46%;min-width:0;
+  transition:border-color .15s ease;
+}
+.piece-step:hover{border-color:var(--ink);}
+.piece-step img{width:64px;height:64px;object-fit:cover;border-radius:7px;flex:none;}
+.piece-step span{display:flex;flex-direction:column;gap:3px;min-width:0;
+  font-family:var(--font-display);font-size:17px;line-height:1.2;overflow-wrap:anywhere;}
+.piece-step em{
+  font-style:normal;font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--text-mute);
+}
+.piece-next{text-align:right;}
+@media (max-width:620px){
+  .piece-nav{flex-direction:column;}
+  .piece-step{max-width:none;}
+  .piece-next{flex-direction:row-reverse;text-align:left;}
+}
+
+/* Sorting sits apart from the two filter rows: it does not take
+   anything away, so it should not look like the rows that do. */
+.filter-row-sort{margin-top:4px;}
+.filter-row-sort .filter-btn{font-size:13px;padding:7px 14px;}

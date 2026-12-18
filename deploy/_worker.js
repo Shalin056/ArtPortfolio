@@ -141,13 +141,168 @@ async function commitFile(env, { path, base64, message }) {
   return (await res.json()).commit?.sha;
 }
 
+
+/* ---------- comments on a drawing -------------------------------------
+ * A short message left on a drawing. These DO appear on the site.
+ *
+ * They are stored one file per drawing, comments/<slug>.json, in this
+ * repository, and read back by /api/notes when a visitor opens that
+ * drawing. Read at view time rather than built into the page on purpose:
+ * a new comment shows up without rebuilding the site, so commenting
+ * never spends one of the 500 monthly builds. comments/ is in the deploy
+ * workflow's paths-ignore for the same reason.
+ *
+ * Each entry keeps the exact instant it arrived (`at`, UTC, so it can be
+ * sorted and reformatted later) alongside `date` and `time` already
+ * written out for reading. Storing only the formatted date would throw
+ * away the ordering; storing only the instant would make the file
+ * unreadable at a glance.
+ *
+ * The endpoint is open - a visitor has nothing to sign in with - so the
+ * limits are what keep it sane:
+ *   - a signed ticket, issued when the page loads, that must be at least
+ *     a few seconds and at most two hours old, so a script cannot post
+ *     without first fetching one and waiting;
+ *   - a honeypot field that a person never fills and a bot usually does;
+ *   - hard caps on length and on how many notes a drawing may hold.
+ *
+ * Nothing here can cost money: a flood exhausts GitHub's rate limit and
+ * is refused, it does not bill.
+ */
+const NOTE_TICKET_MIN_MS = 3000;
+const NOTE_TICKET_MAX_MS = 2 * 3600 * 1000;
+const NOTE_MAX_PER_PIECE = 200;
+const NOTE_MAX_CHARS = 2000;
+const NOTE_MAX_NAME = 80;
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
+
+async function mintNoteTicket(env) {
+  const body = "note:" + Date.now();
+  return `${body}.${b64(await hmac(env.STUDIO_COOKIE_SECRET, body))}`;
+}
+
+async function noteTicketOk(ticket, env) {
+  if (typeof ticket !== "string") return false;
+  const dot = ticket.lastIndexOf(".");
+  if (dot < 1) return false;
+  const body = ticket.slice(0, dot), sig = ticket.slice(dot + 1);
+  // The "note:" prefix is checked before anything else, so a session
+  // cookie's signature can never be presented here as a ticket.
+  if (!body.startsWith("note:")) return false;
+  let got;
+  try { got = unb64(sig); } catch { return false; }
+  if (!sameBytes(got, await hmac(env.STUDIO_COOKIE_SECRET, body))) return false;
+  const age = Date.now() - parseInt(body.slice(5), 10);
+  return Number.isFinite(age) && age >= NOTE_TICKET_MIN_MS && age <= NOTE_TICKET_MAX_MS;
+}
+
+/* dd/mm/yy and HH:MM, written in Shalin's own timezone rather than UTC,
+ * because he is the one reading them: a comment left on the evening of
+ * the 3rd should not be filed under the 4th. `at` keeps the exact UTC
+ * instant, so nothing is lost by formatting here.
+ */
+const TZ = "America/Los_Angeles";
+
+function stamp(d) {
+  const date = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ, day: "2-digit", month: "2-digit", year: "2-digit",
+  }).format(d);
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false,
+  }).format(d);
+  return { date, time };
+}
+
+/** What a visitor is allowed to see: not the country, which is kept only
+ *  so a flood of spam can be recognised, and not a hidden entry. */
+/* Who owns a comment, with no accounts anywhere on the site.
+ *
+ * On posting, the server mints a 256-bit key, hands it to that browser
+ * once, and stores only its SHA-256 in the file. Later, changing or
+ * removing the comment means presenting the key; the server hashes what
+ * it is given and compares. The comments file is public - it sits in the
+ * repository - so what it holds has to be useless to a reader, and a
+ * hash of 256 random bits is.
+ *
+ * The id is separate and public: it is how a browser says which comment
+ * it means, and it is no use on its own. */
+const hex = (bytes) =>
+  [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+function randomHex(n) {
+  const b = new Uint8Array(n);
+  crypto.getRandomValues(b);
+  return hex(b);
+}
+
+async function keyHash(key) {
+  return hex(await crypto.subtle.digest("SHA-256", enc.encode("note-key:" + key)));
+}
+
+// Compared without an early exit, so how long the answer takes says
+// nothing about how much of the hash was right.
+function sameSecret(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/* The read endpoint is held at the edge for a minute. After a comment is
+   written, changed or taken down, that held copy is wrong, so it is
+   thrown away and the next reader pays for one fresh read. Without this
+   a deleted comment comes back on a reload for up to a minute - and to
+   the person who deleted it, still wearing its own Delete button. */
+async function dropNotesCache(origin, slug, ctx) {
+  try {
+    const key = new Request(new URL(`/api/notes?slug=${slug}`, origin), { method: "GET" });
+    const done = caches.default.delete(key);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(done); else await done;
+  } catch (e) { /* a stale minute is not worth failing the write over */ }
+}
+
+const NOTE_ID_RE  = /^[a-f0-9]{18}$/;
+const NOTE_KEY_RE = /^[a-f0-9]{64}$/;
+
+function publicNotes(notes) {
+  return notes
+    .filter((n) => n && !n.hidden && typeof n.message === "string")
+    .map((n) => ({
+      id: n.id || "",
+      name: n.name || "anonymous",
+      message: n.message,
+      date: n.date || "",
+      time: n.time || "",
+      edited: n.edited && n.edited.date
+        ? { date: n.edited.date, time: n.edited.time || "" }
+        : null,
+      // owner is never among these fields. Everything a page is shown
+      // goes through here, so it cannot leak by being forgotten later.
+    }))
+    .reverse();  // newest first
+}
+
+async function readNotes(env, path) {
+  const res = await gh(env, `/contents/${encodeURI(path)}?ref=${env.GITHUB_BRANCH}`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`GitHub read failed for ${path}: ${res.status}`);
+  const body = await res.json();
+  try {
+    const text = new TextDecoder().decode(unb64(String(body.content).replace(/\n/g, "")));
+    const parsed = JSON.parse(text);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 /* ---------- routing ----------------------------------------------------- */
 
 const MAX_BYTES = 6 * 1024 * 1024;
 const ALLOWED = [/^content\/[a-z0-9_-]+\.json$/, /^seed_images\/portfolio\/[a-z0-9._-]+$/];
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
 
@@ -182,6 +337,188 @@ export default {
 
     if (url.pathname === "/api/logout") {
       return json({ ok: true }, 200, { "Set-Cookie": cookieHeader("", 0) });
+    }
+
+    if (url.pathname === "/api/notes") {
+      // Public: the comments on one drawing, newest first.
+      const slug = url.searchParams.get("slug") || "";
+      if (!SLUG_RE.test(slug)) return json({ error: "unknown drawing" }, 400);
+      if (!env.GITHUB_TOKEN) return json({ notes: [] });
+
+      /* Held at the edge for a minute. Without this every visitor opening
+       * a drawing would cost a GitHub API call, and a busy day would run
+       * into the hourly limit and start failing. A minute stale is fine:
+       * the person who just commented is shown their own comment by the
+       * page, so nobody is left wondering where it went. */
+      const key = new Request(new URL(`/api/notes?slug=${slug}`, url.origin), { method: "GET" });
+      const cache = caches.default;
+      const hit = await cache.match(key);
+      if (hit) return hit;
+
+      let notes;
+      try { notes = await readNotes(env, `comments/${slug}.json`); }
+      catch { return json({ notes: [] }); }
+
+      const res = json({ notes: publicNotes(notes) }, 200, {
+        "Cache-Control": "public, max-age=60",
+      });
+      // Store the copy after the answer is already on its way out.
+      if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, res.clone()));
+      else await cache.put(key, res.clone());
+      return res;
+    }
+
+    if (url.pathname === "/api/note-ticket") {
+      if (!env.STUDIO_COOKIE_SECRET) return json({ error: "notes are not configured" }, 503);
+      return json({ ticket: await mintNoteTicket(env) });
+    }
+
+    if (url.pathname === "/api/note") {
+      if (request.method !== "POST") return json({ error: "POST only" }, 405);
+      if (!env.STUDIO_COOKIE_SECRET || !env.GITHUB_TOKEN) {
+        return json({ error: "notes are not configured" }, 503);
+      }
+
+      let body;
+      try { body = await request.json(); }
+      catch { return json({ error: "body was not JSON" }, 400); }
+
+      // Honeypot: hidden in the form, so only a script fills it in. Answer
+      // as though it worked, rather than teaching the script what failed.
+      if (typeof body.website === "string" && body.website.trim()) {
+        return json({ ok: true });
+      }
+      if (!(await noteTicketOk(body.ticket, env))) {
+        return json({ error: "that form was stale, please reload and try again" }, 400);
+      }
+
+      const slug = typeof body.slug === "string" ? body.slug : "";
+      if (!SLUG_RE.test(slug)) return json({ error: "unknown drawing" }, 400);
+
+      const message = (typeof body.message === "string" ? body.message : "").trim();
+      if (message.length < 2) return json({ error: "write something first" }, 400);
+      if (message.length > NOTE_MAX_CHARS) return json({ error: "that note is too long" }, 413);
+      const name = (typeof body.name === "string" ? body.name : "").trim().slice(0, NOTE_MAX_NAME);
+
+      const path = `comments/${slug}.json`;
+      let notes;
+      try { notes = await readNotes(env, path); }
+      catch (e) { return json({ error: "could not read the notes" }, 502); }
+      if (notes.length >= NOTE_MAX_PER_PIECE) {
+        return json({ error: "this drawing has all the notes it can hold" }, 429);
+      }
+
+      const now = new Date();
+      const { date, time } = stamp(now);
+      const key = randomHex(32);
+      const entry = {
+        id: randomHex(9),           // public: names this comment
+        owner: await keyHash(key),  // public, and useless without the key
+        name: name || "anonymous",
+        message,
+        date,                       // dd/mm/yy, for reading
+        time,                       // HH:MM, same timezone
+        at: now.toISOString(),      // the exact instant, for sorting
+        country: request.headers.get("CF-IPCountry") || "",
+        hidden: false,              // set true in the file to take one down
+      };
+      notes.push(entry);
+
+      try {
+        await commitFile(env, {
+          path,
+          base64: b64(enc.encode(JSON.stringify(notes, null, 2) + "\n")),
+          message: `Note on ${slug}`,
+        });
+      } catch (e) {
+        return json({ error: "could not save the note" }, 502);
+      }
+      await dropNotesCache(url.origin, slug, ctx);
+
+      // Hand the stored entry back, so the page can show it at once
+      // rather than waiting for the read cache to turn over. The key
+      // goes with it, this once and never again: it is not stored
+      // anywhere a second request could ask for it.
+      return json({ ok: true, note: publicNotes([entry])[0], key });
+    }
+
+    /* Changing or removing a comment. Both need the key that was handed
+       out when it was written, so the only person who can do either is
+       whoever holds it. */
+    if (url.pathname === "/api/note-edit" || url.pathname === "/api/note-delete") {
+      const removing = url.pathname === "/api/note-delete";
+      if (request.method !== "POST") return json({ error: "POST only" }, 405);
+      if (!env.STUDIO_COOKIE_SECRET || !env.GITHUB_TOKEN) {
+        return json({ error: "notes are not configured" }, 503);
+      }
+
+      let body;
+      try { body = await request.json(); }
+      catch { return json({ error: "body was not JSON" }, 400); }
+
+      if (!(await noteTicketOk(body.ticket, env))) {
+        return json({ error: "that form was stale, please reload and try again" }, 400);
+      }
+
+      const slug = typeof body.slug === "string" ? body.slug : "";
+      if (!SLUG_RE.test(slug)) return json({ error: "unknown drawing" }, 400);
+
+      const id  = typeof body.id === "string" ? body.id : "";
+      const key = typeof body.key === "string" ? body.key : "";
+      // Shape is checked before anything is read, so a malformed request
+      // never costs a call to GitHub.
+      if (!NOTE_ID_RE.test(id) || !NOTE_KEY_RE.test(key)) {
+        return json({ error: "that comment is not yours to change" }, 403);
+      }
+
+      // The new text is checked before the file is read as well, for the
+      // same reason.
+      let message = "";
+      if (!removing) {
+        message = (typeof body.message === "string" ? body.message : "").trim();
+        if (message.length < 2) return json({ error: "write something first" }, 400);
+        if (message.length > NOTE_MAX_CHARS) return json({ error: "that note is too long" }, 413);
+      }
+
+      const path = `comments/${slug}.json`;
+      let notes;
+      try { notes = await readNotes(env, path); }
+      catch (e) { return json({ error: "could not read the notes" }, 502); }
+
+      const i = notes.findIndex((n) => n && n.id === id);
+      let mine = false;
+      if (i >= 0) mine = sameSecret(notes[i].owner || "", await keyHash(key));
+      /* One answer covers "no such comment", "wrong key" and "already
+         taken down". Telling them apart would let anyone map out which
+         ids exist and which have been hidden. A hidden comment stays
+         refused so that editing cannot bring it back. */
+      if (!mine || notes[i].hidden) {
+        return json({ error: "that comment is not yours to change" }, 403);
+      }
+
+      let reply = null;
+      if (removing) {
+        notes.splice(i, 1);
+      } else {
+        const now = new Date();
+        const { date, time } = stamp(now);
+        notes[i].message = message;
+        notes[i].edited = { date, time, at: now.toISOString() };
+        reply = publicNotes([notes[i]])[0];
+      }
+
+      try {
+        await commitFile(env, {
+          path,
+          base64: b64(enc.encode(JSON.stringify(notes, null, 2) + "\n")),
+          message: `${removing ? "Remove" : "Edit"} note on ${slug}`,
+        });
+      } catch (e) {
+        return json({ error: "could not save the change" }, 502);
+      }
+
+      await dropNotesCache(url.origin, slug, ctx);
+      return json({ ok: true, note: reply });
     }
 
     if (url.pathname === "/api/save") {

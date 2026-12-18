@@ -13,8 +13,13 @@ locally, but it is not part of the deployed site.
 ## How it's put together
 
 - **`gallery/models.py`** — the `Artwork` model: title, medium,
-  portrait flag, date label, image, description, display order, and a
-  publish toggle so you can hide a piece without deleting it. The media
+  portrait flag, date label, image, description, character, universe,
+  display order, and a publish toggle so you can hide a piece without
+  deleting it. `character` and `universe` drive the second row of
+  filters, the one that browses by who the drawing is of rather than
+  how it was made; `universe` is `dc`, `marvel`, `other` or `original`.
+  Only characters with more than one drawing get a chip, so the row
+  does not fill with buttons that lead to a single piece. The media
   are graphite, ink, col-erase, coloured pencil, acrylic, alcohol
   marker, alcohol marker with digital colour, and mixed. The last two
   are kept apart on purpose: "mixed media" would hide which part of a
@@ -38,7 +43,24 @@ locally, but it is not part of the deployed site.
   editable from the studio like everything else.
 - **`deploy/_worker.js` + `deploy/studio.html`** — the passphrase gate
   and the editor. The worker handles `/api/*` only; everything else
-  falls through to the static files.
+  falls through to the static files. It also serves the endpoints
+  behind the comment box on each drawing. `/api/note-ticket` issues a
+  signed, timestamped ticket when the page loads; `/api/note` accepts a
+  comment only with a ticket between three seconds and two hours old;
+  `/api/notes?slug=` reads them back. The same box appears in two places
+  — inside the opened drawing on the gallery, and on each
+  `/work/<slug>/` page — and `static/gallery/notes.js` drives both,
+  reading the slug from a hidden field that the lightbox rewrites each
+  time the drawing changes. See "How comments are stored" below.
+- **The opened drawing** (the lightbox, in `static/gallery/site.js`) —
+  carries the drawing, arrows to the next and previous piece, the
+  comment box pointed at whatever is on screen, and a panel of related work. The
+  arrows walk the *filtered* list, so filtering to Batman and pressing
+  next gives the next Batman, and they wrap. Opening pushes one history
+  entry; stepping replaces it, so one press of back always closes the
+  lightbox however far the visitor has walked. The related panel shows
+  other drawings of the same character, falling back to the same section
+  for studies and original designs, which have no character.
 - **`static/gallery/`** — the site's CSS/JS (same graphite-and-paper
   visual design as before, now driven by the database instead of a
   hardcoded list), plus `og-card.jpg`, the 1200×630 image a pasted link
@@ -72,6 +94,213 @@ locally, but it is not part of the deployed site.
   config (secret key, database, media storage) from environment
   variables, so the same code runs locally on SQLite and in
   production on PostgreSQL without edits.
+
+The site is set in three faces, named once at the top of
+`static/gallery/site.css` as `--font-display`, `--font-body` and
+`--font-mono`. The display face is Caveat, a handwritten one, and it
+carries the headings, the logo and the nav; running text stays in Work
+Sans, because handwriting is hard to read at paragraph length. Caveat
+sits small for its point size, so everything set in it is scaled up
+where it is used. Changing the look of the site is a matter of changing
+those three variables and the Google Fonts link in the two templates.
+
+### Finding your way around 83 drawings
+
+Three things narrow the gallery and they **combine**: what kind of work
+it is (a section or a medium), who it is of (a universe or a character),
+and the search box. One filter at a time could not answer "Batman, in
+ink", which is the question a studio actually asks.
+
+- Each row of buttons holds one of those dimensions and keeps its own
+  active button, so each row has its own sliding pill.
+- Every button carries the number of drawings it would leave, counted
+  against whatever else is already applied. A button that would leave
+  none is dimmed and does nothing, so no click reaches an empty page.
+- The state lives in the address: `?kind=ink&who=char:batman&q=cape`.
+  That makes a narrowed gallery shareable and reloadable. It is written
+  with `replaceState`, not `pushState`, so typing in the search box does
+  not leave one history entry per letter. A value in the address that no
+  longer has a button falls back to everything rather than showing a
+  blank page.
+- Below 760px the rows stop wrapping and scroll sideways instead. They
+  used to wrap to eleven lines — 550px, 68% of a phone screen, before a
+  single drawing. They are now 98px. The pill accounts for the row's
+  `scrollLeft`, and a chip restored from a shared link scrolls itself
+  into view.
+
+### How the grid stays even
+
+Two things, and the second only works because of the first.
+
+Drawings are grouped by shape within each section — see `gallery_order`
+and `Artwork.shape` in `gallery/models.py`, which band on the measured
+`aspect` of the file. Then each shape gets its own tile frame: 4:5 for
+tall, 1:1 for square, 4:3 for wide.
+
+Every tile used to be the same 4:5 box with the drawing fitted inside,
+so a wide drawing floated in it with deep empty bands while a tall one
+filled it — identical frames, very different-looking drawings. Across
+all 83, the share of a tile the drawing actually covers went from 80% to
+92%, and tiles less than 70% full went from 15 to 1. Nothing is cropped:
+`object-fit` stays `contain`, because cropping someone's drawing to
+tidy a grid is not a trade worth making.
+
+### The opened drawing
+
+Clicking it swaps the fitted view for the file at its own size and lets
+the overlay scroll — on a laptop a drawing otherwise shows at roughly a
+third of the detail in the file, and for graphite the line quality is
+the work. Zoom resets whenever the drawing changes.
+
+Swiping sideways steps to the next drawing, but not while zoomed (there
+a drag is panning), not on a mostly-vertical drag, and not when the
+touch starts in the comments or the related panel.
+
+Closing puts the page back exactly where it was. `history.scrollRestoration`
+is set to `manual` for this: the browser restores its own remembered
+position *after* the back-button handler runs, so setting the position
+there was simply overwritten.
+
+Cards show a short title — `Artwork.short_title` strips the artist's
+name and the medium, so "Shalin Bhavsar Batman #02 Ink" reads as
+"Batman #02", with the medium and date beneath. The full title is still
+what a search engine, a shared link and a screen reader see; it is only
+the 83 repetitions in a grid that it was hurting.
+
+### Who can change a comment
+
+There are no accounts on this site, so ownership is a secret rather than
+an identity. When a comment is saved the worker mints a 256-bit key,
+hands it back to that browser once, and stores only its SHA-256 in the
+file. Editing or deleting means presenting the key; the worker hashes
+what it is given and compares, without an early exit. The comments file
+is public, so what it holds has to be useless to a reader, and a hash of
+256 random bits is.
+
+The id beside it is public and is only how a browser says which comment
+it means. It is no use on its own.
+
+**What this honestly costs.** Clear the browser's storage, or come back
+on another device, and that comment is no longer yours to change. There
+is nothing to log in to that would bring it back. The alternative is
+accounts and an email server, which this site deliberately does not
+have.
+
+Other things worth knowing:
+
+- A refusal reads the same whether the comment does not exist, the key
+  is wrong, or it has been taken down. Telling those apart would let
+  anyone map out which ids exist.
+- A comment with `hidden: true` cannot be edited, so editing can never
+  bring back something taken down.
+- Shape is checked before the file is read, so a malformed request never
+  costs a GitHub call.
+- Every write throws away the cached read for that drawing. Without it a
+  deleted comment comes back on a reload for up to a minute, still
+  wearing its own Delete button.
+
+Covered by 34 tests in the scratchpad harness, including the ones that
+matter: a stranger cannot edit, one person's key does not work on
+another's comment, the key never reaches a reader, and the stored value
+is a hash of the key rather than the key.
+
+### Four things a visitor asked for
+
+**Ask about this one.** Writing about a single drawing used to mean
+scrolling to the foot of the site and starting an email from nothing.
+The link in an opened drawing, and on each drawing's own page, opens a
+message already addressed and already naming the piece and its date.
+
+On the gallery that address is read from the footer link rather than
+written into the script, so there is one place to change it. On a
+drawing's page it is built in the view, because those pages carry no
+gallery JavaScript. Note `quote`, not `urlencode`: a form writes a
+space as `+`, and a mail client reads a `+` in a mailto as a plus sign,
+so the subject arrives full of them.
+
+**Previous and next on a drawing's own page.** These existed but gave
+the full title and no picture. They now show the drawing, and they wrap
+at both ends - landing on the last piece from a shared link and finding
+a dead arrow is a worse answer than going round. The thumbnail is the
+smallest copy on disk, since it is shown at 64px.
+
+**Newest first.** `date_display` is written to be read ("November
+2025"), so it cannot be ordered. `made_on` is the same date parsed into
+something a computer can sort, filled by `parse_made_on` in the loader,
+which reads "D Month YYYY", "Month YYYY" and "YYYY" and gives up
+quietly on anything else. Sorting is not filtering, so that row carries
+no counts and cannot be switched off; and because the three sections
+are an argument about how to read the work, the headings come off
+rather than sitting over a reshuffled grid. Ties fall back to the
+curated order so the result is stable.
+
+**What is either side.** Two small previews pinned beside an opened
+drawing. They walk the same filtered list the arrows do and wrap the
+same way, so what is shown is always what the arrow will open. They
+come off below 1180px, and while a drawing is open at full size.
+
+### Found by using the site rather than reading it
+
+Seven things, all reproduced before being changed and re-checked after:
+
+| What was wrong | Where it bit |
+|---|---|
+| The gallery kept scrolling behind an open drawing | A scroll inside the overlay ran on into the page behind once it hit the end, so closing landed you somewhere you never chose |
+| Focus never entered an opened drawing | 119 things behind it stayed in the tab order; a keyboard user walked a page they could not see, and the comment box was unreachable in order |
+| Tab escaped the open drawing | Same |
+| The overlay was not announced as a dialog | A screen reader gave no sign the page had changed |
+| The close cross sat on top of Next on a phone | Both pinned to the top right; a tap could hit either |
+| A white cross on no background | Over a white sheet of paper, which is most drawings, it vanished |
+| One long word in a comment pushed the layout sideways | Spam arrives as an unbroken URL, so this was certain, not hypothetical |
+
+The last one is the reason `.note-text` carries `overflow-wrap:anywhere`
+and the flex children carry `min-width:0`: a flex child refuses to
+shrink below the width of its own content unless told it may.
+
+### The marker pen
+
+Anywhere the site is waiting, a pen writes "Loading..." and the word
+appears behind it. The word is real text in the handwriting face rather
+than a drawn path, so it follows the theme, scales with the page, and
+can be read aloud. Two animations share one clock: one uncovers the
+word, one carries the pen. A third, faster one gives the pen a small bob
+the way a hand moves. Anyone who has asked their device for less motion
+gets the word written out, standing still.
+
+### How comments are stored
+
+One file per drawing, `comments/<slug>.json`, committed to this
+repository by the worker. An entry looks like this:
+
+```json
+{
+  "name": "Dana",
+  "message": "The axe reads instantly.",
+  "date": "17/12/26",
+  "time": "16:26",
+  "at": "2026-12-18T00:26:07.379Z",
+  "country": "",
+  "hidden": false
+}
+```
+
+`date` and `time` are written out for reading, in `America/Los_Angeles`
+rather than UTC, so a comment left on the evening of the 3rd is not
+filed under the 4th. `at` keeps the exact instant, so the ordering
+survives even if the formatting is changed later. `country` is coarse
+and is kept only so a flood of spam can be recognised — it is stripped
+before anything reaches a visitor, as is `hidden`.
+
+Moderation is editing the file: set `"hidden": true` on an entry to take
+it off the site, or delete the entry outright.
+
+Comments are read **when a drawing is opened**, not baked into the page
+at build time. That is the point: a new comment appears without
+rebuilding, so commenting never spends one of the 500 monthly builds,
+and `comments/**` sits in the deploy workflow's `paths-ignore`. The read
+is held in Cloudflare's edge cache for 60 seconds, so a busy day cannot
+exhaust GitHub's hourly API limit; the page shows a visitor their own
+comment immediately rather than waiting for that cache to turn over.
 
 ## Run it locally
 
@@ -327,9 +556,13 @@ invisible to visitors.
 Checked November 2026; these change, so confirm before relying on them.
 
 - **Cloudflare Pages:** unlimited bandwidth on static assets, 500
-  builds a month, 20,000 files and 25 MiB per file. This site is about
-  26 MB across 87 files. Every push to `main` spends one of the 500
-  builds, so batch small edits rather than pushing each one.
+  builds a month, 20,000 files and 25 MiB per file. This site uploads
+  about 70 MB across 460 files, most of it the small copies of each
+  drawing that the grid uses; a visitor who looks at everything
+  downloads around 11 MB of that. Every push to `main` spends one of
+  the 500 builds, so batch small edits rather than pushing each one.
+  Notes left by visitors do not, because `comments/**` is ignored by
+  the workflow.
 - **Neon:** no expiry, 1 GB storage per project, 100 compute-hours a
   month, suspends rather than bills when exceeded. Compute sleeps after
   5 minutes idle.

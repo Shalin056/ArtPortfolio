@@ -1,0 +1,393 @@
+/* Comments on a drawing: showing the ones already there, sending a new
+ * one, and changing or removing your own.
+ *
+ * The same box appears in two places - inside the opened drawing on the
+ * gallery, and on each /work/<slug>/ page - so this file drives both. It
+ * reads which drawing it is looking at from a hidden field, which the
+ * lightbox rewrites every time the drawing changes.
+ *
+ * Sending needs a ticket, fetched when the page loads and signed by the
+ * server with the time it was issued. A comment is refused if its ticket
+ * is younger than a few seconds or older than two hours, which stops a
+ * script posting in a loop without first asking for one and waiting.
+ *
+ * WHO OWNS A COMMENT. There are no accounts on this site, so ownership
+ * is a secret rather than an identity. When a comment is saved the
+ * server makes a long random key, hands it back once, and keeps only its
+ * SHA-256 in the file. The browser that wrote the comment stores the key
+ * and sends it to change or remove that comment; the server checks the
+ * hash and refuses anything else. So the only person who can edit a
+ * comment is whoever holds the key, which is the person who wrote it, in
+ * the browser they wrote it in.
+ *
+ * What that honestly costs: clear this browser's storage, or come back
+ * on a different device, and the comment is no longer yours to change.
+ * There is nothing to log in to that would bring it back. The trade is
+ * deliberate - the alternative is accounts and an email server.
+ *
+ * Kept in its own file rather than inline: every inline script needs its
+ * hash in the Content-Security-Policy, and an external one does not.
+ */
+(function () {
+  /* ---- the marker pen, shared with the gallery ------------------- */
+
+  function penLoader(label) {
+    const wrap = document.createElement('div');
+    wrap.className = 'penload';
+    wrap.setAttribute('role', 'status');
+    const ink = document.createElement('span');
+    ink.className = 'penload-ink';
+    ink.textContent = label || 'Loading...';
+    const nib = document.createElement('span');
+    nib.className = 'penload-nib';
+    nib.appendChild(document.createElement('i'));
+    wrap.appendChild(ink);
+    wrap.appendChild(nib);
+    return wrap;
+  }
+  window.penLoader = penLoader;
+
+  const form = document.getElementById('noteForm');
+  if (!form) return;
+  const status = document.getElementById('noteStatus');
+  const list = document.getElementById('noteList');
+  const button = form.querySelector('.note-send');
+  const slugField = form.querySelector('[name=slug]');
+  let ticket = null;
+  let ticketFailed = false;
+
+  function say(text, kind) {
+    status.textContent = text;
+    status.className = 'note-status' + (kind ? ' is-' + kind : '');
+  }
+
+  function getTicket() {
+    ticket = null;
+    return fetch('/api/note-ticket')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        ticket = (d && d.ticket) || null;
+        ticketFailed = !ticket;
+      })
+      .catch(() => { ticketFailed = true; });
+  }
+  getTicket();
+
+  /* ---- the keys to your own comments ----------------------------- */
+
+  const STORE = 'noteKeys';
+
+  function allKeys() {
+    try { return JSON.parse(localStorage.getItem(STORE) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function saveKeys(k) {
+    try { localStorage.setItem(STORE, JSON.stringify(k)); } catch (e) {}
+  }
+  function remember(id, key) {
+    if (!id || !key) return;
+    const k = allKeys();
+    k[id] = key;
+    saveKeys(k);
+  }
+  function forget(id) {
+    const k = allKeys();
+    delete k[id];
+    saveKeys(k);
+  }
+  function keyFor(id) {
+    return (id && allKeys()[id]) || null;
+  }
+
+  /* ---- showing what is already there ----------------------------- */
+
+  function row(n) {
+    const el = document.createElement('article');
+    el.className = 'note-item';
+    if (n.id) el.dataset.id = n.id;
+
+    const head = document.createElement('div');
+    head.className = 'note-item-head';
+    const who = document.createElement('span');
+    who.className = 'note-who';
+    who.textContent = n.name || 'anonymous';
+    const when = document.createElement('span');
+    when.className = 'note-when';
+    // Exactly as the server stored it: dd/mm/yy, then the time.
+    when.textContent = [n.date, n.time].filter(Boolean).join(' \u00b7 ');
+    if (n.edited && n.edited.date) {
+      when.textContent += ' \u00b7 edited ' + n.edited.date;
+    }
+    head.appendChild(who);
+    head.appendChild(when);
+
+    const body = document.createElement('p');
+    body.className = 'note-text';
+    // textContent, never innerHTML: these are a stranger's words.
+    body.textContent = n.message;
+
+    el.appendChild(head);
+    el.appendChild(body);
+
+    // The buttons appear only on comments this browser holds the key to.
+    if (keyFor(n.id)) {
+      el.appendChild(ownerTools(el, n));
+    }
+    return el;
+  }
+
+  function ownerTools(el, n) {
+    const tools = document.createElement('div');
+    tools.className = 'note-tools';
+    const mine = document.createElement('span');
+    mine.className = 'note-mine';
+    mine.textContent = 'yours';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'note-tool';
+    edit.textContent = 'Edit';
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'note-tool note-tool-del';
+    del.textContent = 'Delete';
+    tools.appendChild(mine);
+    tools.appendChild(edit);
+    tools.appendChild(del);
+
+    edit.addEventListener('click', () => openEditor(el, n));
+    del.addEventListener('click', () => removeNote(el, n, del));
+    return tools;
+  }
+
+  /* ---- changing your own ----------------------------------------- */
+
+  function openEditor(el, n) {
+    if (el.querySelector('.note-edit')) return;
+    const body = el.querySelector('.note-text');
+    const tools = el.querySelector('.note-tools');
+    body.hidden = true;
+    if (tools) tools.hidden = true;
+
+    const box = document.createElement('div');
+    box.className = 'note-edit';
+    const area = document.createElement('textarea');
+    area.className = 'note-edit-text';
+    area.rows = 3;
+    area.value = n.message;
+    const bar = document.createElement('div');
+    bar.className = 'note-edit-bar';
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'note-tool note-tool-save';
+    save.textContent = 'Save';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'note-tool';
+    cancel.textContent = 'Cancel';
+    const note = document.createElement('span');
+    note.className = 'note-edit-say';
+    bar.appendChild(save);
+    bar.appendChild(cancel);
+    bar.appendChild(note);
+    box.appendChild(area);
+    box.appendChild(bar);
+    el.appendChild(box);
+    area.focus();
+
+    const close = () => {
+      box.remove();
+      body.hidden = false;
+      if (tools) tools.hidden = false;
+    };
+    cancel.addEventListener('click', close);
+    area.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+    save.addEventListener('click', async () => {
+      const message = area.value.trim();
+      if (message.length < 2) { note.textContent = 'Write something first.'; return; }
+      if (message === n.message) { close(); return; }
+      save.disabled = true;
+      note.textContent = 'Saving...';
+      const res = await sendChange('/api/note-edit', { id: n.id, message });
+      if (res.ok) {
+        n.message = message;
+        body.textContent = message;
+        const when = el.querySelector('.note-when');
+        if (when && res.note && res.note.edited && res.note.edited.date &&
+            when.textContent.indexOf(' \u00b7 edited ') === -1) {
+          when.textContent += ' \u00b7 edited ' + res.note.edited.date;
+        }
+        close();
+      } else {
+        note.textContent = res.error;
+        save.disabled = false;
+      }
+    });
+  }
+
+  async function removeNote(el, n, btn) {
+    if (!window.confirm('Delete your comment? This cannot be undone.')) return;
+    btn.disabled = true;
+    btn.textContent = 'Deleting...';
+    const res = await sendChange('/api/note-delete', { id: n.id });
+    if (res.ok) {
+      forget(n.id);
+      el.remove();
+      if (list && !list.querySelector('.note-item')) render([]);
+    } else {
+      btn.disabled = false;
+      btn.textContent = 'Delete';
+      const tools = el.querySelector('.note-tools');
+      if (tools) {
+        let say = tools.querySelector('.note-tool-say');
+        if (!say) {
+          say = document.createElement('span');
+          say.className = 'note-tool-say';
+          tools.appendChild(say);
+        }
+        say.textContent = res.error;
+      }
+    }
+  }
+
+  /* One path for both changes. The ticket can go stale while a page sits
+     open, so a refusal on that count is retried once with a fresh one
+     rather than handed to the reader as an error they cannot act on. */
+  async function sendChange(endpoint, extra, retried) {
+    const key = keyFor(extra.id);
+    if (!key) return { ok: false, error: 'That comment is not yours.' };
+    if (!ticket) {
+      await getTicket();
+      if (!ticket) return { ok: false, error: 'Not working right now. Try again later.' };
+    }
+    const payload = Object.assign({ slug: slugField.value, key, ticket }, extra);
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body.ok) {
+        getTicket();            // one ticket, one change
+        return { ok: true, note: body.note };
+      }
+      if (!retried && res.status === 400 && /stale/i.test(body.error || '')) {
+        await getTicket();
+        return sendChange(endpoint, extra, true);
+      }
+      return { ok: false, error: body.error || 'That did not save.' };
+    } catch (e) {
+      return { ok: false, error: 'That did not save. Try again later.' };
+    }
+  }
+
+  /* ---- the list -------------------------------------------------- */
+
+  function render(notes) {
+    if (!list) return;
+    list.innerHTML = '';
+    if (!notes || !notes.length) {
+      const empty = document.createElement('p');
+      empty.className = 'note-empty';
+      empty.textContent = 'No comments on this one yet.';
+      list.appendChild(empty);
+      return;
+    }
+    notes.forEach((n) => list.appendChild(row(n)));
+  }
+
+  /* Which load is the current one. Stepping quickly through drawings can
+     leave an older request still in flight; without this its answer could
+     land last and show the wrong drawing's comments. */
+  let loadToken = 0;
+
+  function load(slug) {
+    if (!list) return;
+    const mine = ++loadToken;
+    list.innerHTML = '';
+    if (!slug) return;
+    list.appendChild(penLoader('Loading...'));
+    fetch('/api/notes?slug=' + encodeURIComponent(slug))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (mine !== loadToken) return;
+        render(d && d.notes);
+      })
+      .catch(() => {
+        if (mine !== loadToken) return;
+        render([]);
+      });
+  }
+
+  /* Called by the lightbox each time the drawing changes. */
+  window.NoteBox = {
+    setPiece: function (slug) {
+      slugField.value = slug;
+      say('', '');
+      load(slug);
+    },
+  };
+
+  load(slugField.value);
+
+  /* ---- sending a new one ----------------------------------------- */
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const slug = (data.get('slug') || '').toString();
+    const message = (data.get('message') || '').toString().trim();
+    if (message.length < 2) { say('Write something first.', 'bad'); return; }
+    if (!ticket) {
+      // Two different situations, and telling them apart matters: one is
+      // worth waiting a second for, the other never resolves.
+      say(ticketFailed
+        ? 'Comments are not working right now. Please try again later.'
+        : 'Still loading, try again in a moment.', 'bad');
+      return;
+    }
+
+    button.disabled = true;
+    say('Sending...');
+    try {
+      const res = await fetch('/api/note', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          slug,
+          name: (data.get('name') || '').toString(),
+          website: (data.get('website') || '').toString(),  // honeypot
+          message,
+          ticket,
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body.ok) {
+        form.reset();
+        // reset() restores every field to its markup default, the hidden
+        // slug included, so it has to be put back afterwards.
+        slugField.value = slug;
+        say('Posted. Thank you.', 'good');
+        // The key comes back exactly once. Without it stored here this
+        // comment can never be edited again from this browser.
+        if (body.note && body.key) remember(body.note.id, body.key);
+        /* Put it straight on the page. The read endpoint is cached at the
+           edge for a minute, so without this the person who just wrote a
+           comment would not see it and would write it again. */
+        if (list && body.note && slug === slugField.value) {
+          const empty = list.querySelector('.note-empty');
+          if (empty) empty.remove();
+          list.insertBefore(row(body.note), list.firstChild);
+        }
+        getTicket();  // one ticket, one comment
+      } else {
+        say(body.error || 'That did not send. Try again later.', 'bad');
+      }
+    } catch (err) {
+      say('That did not send. Try again later.', 'bad');
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();

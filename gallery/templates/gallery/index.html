@@ -34,7 +34,7 @@
 <meta name="twitter:image:alt" content="{{ site.meta.image_alt }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="{% static 'gallery/logo-light.png' %}">
 <link rel="stylesheet" href="{% static 'gallery/site.css' %}">
 <script>
@@ -54,13 +54,13 @@
 
 <header>
   <nav>
-    <div class="logo">
+    <a class="logo" href="/" aria-label="Shalin Bhavsar, back to the top">
       <img class="logo-mark logo-light" src="{% static 'gallery/logo-light.png' %}"
            alt="" width="192" height="188">
       <img class="logo-mark logo-dark" src="{% static 'gallery/logo-dark.png' %}"
            alt="" width="192" height="188">
       <span class="logo-name">Shalin <span>Bhavsar</span></span>
-    </div>
+    </a>
     <div class="navlinks">
       <a href="#work">Work</a>
       <a href="#about">About</a>
@@ -125,14 +125,53 @@
       <div class="index-no mono" id="countLabel">{{ work_count }} pieces</div>
     </div>
 
+    {% comment %}
+       Two rows, one filter at a time. The first row is how a piece was made
+       and what kind of work it is; the second is who it is of. They share a
+       container so the sliding pill can travel between them.
+
+       The character chips are generated, not typed: only names with more
+       than one drawing get one, so the row does not fill with chips that
+       lead to a single piece.
+
+       The two rows combine, and both combine with the search box above:
+       ink AND Batman AND "cape" all narrow the same list. Each row keeps
+       its own active button, so each has its own pill.
+    {% endcomment %}
+    <div class="filter-search">
+      <label class="sr-only" for="search">Search the work</label>
+      <input type="search" id="search" placeholder="Search for a character, a medium, anything"
+             autocomplete="off" spellcheck="false">
+    </div>
+
     <div class="filters" id="filters">
-      <button class="filter-btn active" data-filter="all">All</button>
-      <button class="filter-btn" data-filter="design">Design</button>
-      <button class="filter-btn" data-filter="studies">Studies</button>
-      <button class="filter-btn" data-filter="rendered">Rendered</button>
-      <button class="filter-btn" data-filter="graphite">Graphite</button>
-      <button class="filter-btn" data-filter="ink">Ink</button>
-      <button class="filter-btn" data-filter="colour">Colour</button>
+      <div class="filter-row" data-dim="kind">
+        <span class="filter-label">Work</span>
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="design">Design</button>
+        <button class="filter-btn" data-filter="studies">Studies</button>
+        <button class="filter-btn" data-filter="rendered">Rendered</button>
+        <button class="filter-btn" data-filter="graphite">Graphite</button>
+        <button class="filter-btn" data-filter="ink">Ink</button>
+        <button class="filter-btn" data-filter="colour">Colour</button>
+      </div>
+      <div class="filter-row filter-row-who" data-dim="who">
+        <span class="filter-label">Who</span>
+        <button class="filter-btn active" data-filter="all">Anyone</button>
+        {% for c in universes %}<button class="filter-btn" data-filter="universe:{{ c.key }}">{{ c.label }}</button>
+        {% endfor %}{% for c in characters %}<button class="filter-btn" data-filter="char:{{ c.key }}">{{ c.label }}</button>
+        {% endfor %}
+      </div>
+      {% comment %}
+         Sorting, not filtering: it reorders what is already showing
+         rather than taking anything away, which is why this row has no
+         counts and no way to switch it off.
+      {% endcomment %}
+      <div class="filter-row filter-row-sort" data-dim="sort">
+        <span class="filter-label">Order</span>
+        <button class="filter-btn active" data-filter="curated">Curated</button>
+        <button class="filter-btn" data-filter="newest">Newest first</button>
+      </div>
     </div>
 
     <div class="gallery" id="gallery"></div>
@@ -181,23 +220,96 @@
     </div>
     <div class="foot-bottom">
       <span>{{ site.contact.footer_name }}</span>
+      {% comment %}
+         The drawings are his the moment he makes them, with or without
+         this line. It is here because it says so plainly to anyone who
+         wonders, and because it names him and the year if a drawing
+         travels away from the site.
+      {% endcomment %}
+      <span class="foot-rights">&copy; 2026 Shalin Bhavsar. All drawings are my own work.</span>
     </div>
   </div>
 </footer>
 
-<div class="lightbox" id="lightbox">
+{% comment %}
+   The opened drawing. Three parts: the drawing itself with its caption,
+   a note box so a visitor can say something about the piece in front of
+   them, and a panel of related work so one drawing leads to the next.
+   Arrows step through whatever the visitor is currently filtered to.
+{% endcomment %}
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true"
+     aria-label="Drawing, with its comments and related work">
   <button class="lightbox-close" id="lightboxClose" aria-label="Close">×</button>
+  {% comment %}
+     What is on either side, so stepping feels like moving through a
+     stack rather than guessing. Hidden on narrow screens, where the
+     drawing already fills the width.
+  {% endcomment %}
+  <button class="lb-peek lb-peek-prev" id="lbPeekPrev" type="button" hidden>
+    <img alt=""><span></span>
+  </button>
+  <button class="lb-peek lb-peek-next" id="lbPeekNext" type="button" hidden>
+    <img alt=""><span></span>
+  </button>
   <div class="lightbox-inner">
-    <img id="lightboxImg" src="" alt="">
-    <div class="lightbox-cap">
-      <h3 id="lightboxTitle"></h3>
-      <span id="lightboxMeta"></span>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" src="" alt="">
+      <div class="lightbox-cap">
+        <h3 id="lightboxTitle"></h3>
+        <span id="lightboxMeta"></span>
+        <span class="lightbox-count" id="lightboxCount"></span>
+        <button type="button" class="lightbox-zoom" id="lightboxZoom">See it full size</button>
+        {% comment %}
+           The arrows live here so that on a phone, where there is no room
+           beside the drawing, they sit in the caption row instead of
+           floating over the words. Wide screens lift them out of the flow
+           and pin them to the sides of the window.
+        {% endcomment %}
+        <span class="lightbox-steps">
+          <button class="lightbox-arrow lightbox-prev" id="lightboxPrev" aria-label="Previous drawing">&#8249;</button>
+          <button class="lightbox-arrow lightbox-next" id="lightboxNext" aria-label="Next drawing">&#8250;</button>
+        </span>
+        {% comment %}
+           Writing about one drawing used to mean scrolling to the foot
+           of the site and starting an email from nothing. This one names
+           the piece for them.
+        {% endcomment %}
+        <a class="lightbox-ask" id="lightboxAsk" href="#">Ask about this one</a>
+      </div>
+
+      <section class="note-box lb-note">
+        <h2>Comments</h2>
+        <div class="note-list" id="noteList"></div>
+        <p class="note-intro">Leave one of your own.</p>
+        <form id="noteForm" novalidate>
+          <input type="hidden" name="slug" value="">
+          <label class="note-field">
+            <span>Your name <em>(optional)</em></span>
+            <input type="text" name="name" maxlength="80" autocomplete="name">
+          </label>
+          <label class="note-field">
+            <span>Comment</span>
+            <textarea name="message" rows="3" maxlength="2000" required></textarea>
+          </label>
+          <div class="note-hp" aria-hidden="true">
+            <label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+          </div>
+          <button type="submit" class="note-send">Send</button>
+          <p class="note-status" id="noteStatus" role="status" aria-live="polite"></p>
+        </form>
+      </section>
     </div>
+
+    <aside class="lightbox-side" id="lightboxSide">
+      <h4 id="lightboxSideTitle"></h4>
+      <div class="lb-related" id="lightboxRelated"></div>
+    </aside>
   </div>
 </div>
 
 <script id="worksData" type="application/json">{{ works_json|safe }}</script>
 {{ features|json_script:"featureData" }}
 <script src="{% static 'gallery/site.js' %}"></script>
+<script src="{% static 'gallery/notes.js' %}" defer></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ from rest_framework import viewsets, filters
 from rest_framework.permissions import AllowAny
 
 from .mediastamp import stamped
-from .models import Artwork
+from .models import Artwork, gallery_order
 from .serializers import ArtworkSerializer
 
 
@@ -106,11 +106,39 @@ def feature_payload():
     }
 
 
+UNIVERSE_LABELS = [("dc", "DC"), ("marvel", "Marvel"),
+                   ("other", "Other comics"), ("original", "Original")]
+
+
+def universe_chips(works):
+    """Which universe chips to show: only those that hold something."""
+    present = {w.universe for w in works}
+    return [{"key": k, "label": label} for k, label in UNIVERSE_LABELS if k in present]
+
+
+def character_chips(works):
+    """Character chips, commonest first.
+
+    Only names with more than one drawing. A chip leading to a single piece
+    is a worse way of reaching it than scrolling, and 35 of them would bury
+    the handful that are worth browsing.
+    """
+    import collections
+
+    from django.utils.text import slugify
+
+    counts = collections.Counter(w.character for w in works if w.character)
+    return [
+        {"key": slugify(name), "label": name, "count": n}
+        for name, n in counts.most_common() if n > 1
+    ]
+
+
 def gallery_index(request):
     from gallery import content
 
-    works = Artwork.objects.filter(is_published=True)
-    count = works.count()
+    works = gallery_order(Artwork.objects.filter(is_published=True))
+    count = len(works)
     serialized = ArtworkSerializer(works, many=True, context={"request": request}).data
     works_json = json.dumps(list(serialized), cls=DjangoJSONEncoder)
 
@@ -131,7 +159,9 @@ def gallery_index(request):
         {
             "works_json": works_json,
             "work_count": count,
-            "medium_count": works.values("medium").distinct().count(),
+            "universes": universe_chips(works),
+            "characters": character_chips(works),
+            "medium_count": len({w.medium for w in works}),
             "features": feature_payload(),
             "site": site,
         },
@@ -152,7 +182,9 @@ def piece_page(request, slug):
 
     from gallery import content
 
-    published = list(Artwork.objects.filter(is_published=True))
+    # Same order as the grid, so "next" on a piece page and the arrow in
+    # the opened drawing agree with one another.
+    published = gallery_order(Artwork.objects.filter(is_published=True))
     try:
         i = next(i for i, a in enumerate(published) if a.slug == slug)
     except StopIteration:
@@ -172,10 +204,32 @@ def piece_page(request, slug):
         "medium_label": art.medium_label, "section_label": art.get_section_display(),
         "image_url": data["image"], "width": width, "height": height,
     }
+    def neighbour(a):
+        """Enough about the drawing either side to show it, not just name it.
+
+        It wraps at both ends on purpose: landing on the last drawing of
+        a shared link and finding only a dead arrow is a worse answer
+        than going round.
+        """
+        if a is None:
+            return None
+        d = ArtworkSerializer(a, context={"request": request}).data
+        # The smallest copy that exists: this is shown at 64px square, so
+        # the 900px one would be two needless downloads on every page.
+        small = (d.get("srcset") or "").split(",")[0].strip().split(" ")[0]
+        return {
+            "slug": a.slug,
+            "title": a.short_title,
+            "thumb": small or d.get("thumb") or d.get("image"),
+        }
+
+    last = len(published) - 1
     nb = {
-        "prev": published[i - 1] if i else None,
-        "next": published[i + 1] if i + 1 < len(published) else None,
+        "prev": neighbour(published[i - 1] if i else published[last]),
+        "next": neighbour(published[i + 1] if i < last else published[0]),
     }
+    if len(published) < 2:
+        nb = {"prev": None, "next": None}
 
     site = content.site()
     base = (site.get("meta") or {}).get("base_url", "")
@@ -191,7 +245,29 @@ def piece_page(request, slug):
         "creator": {"@type": "Person", "name": "Shalin Bhavsar", "url": base + "/"},
     }, indent=2)
 
+    # An email about this drawing, already addressed and already naming
+    # the piece. Built here rather than in script, because this page
+    # carries no gallery JavaScript.
+    import urllib.parse as _url
+    email = (site.get("contact") or {}).get("email", "")
+    ask = ""
+    if email:
+        body = (
+            'Hello Shalin,\n\nI was looking at "%s"%s on your portfolio.\n\n'
+            % (art.short_title, " (%s)" % art.date_display if art.date_display else "")
+        )
+        # quote, not urlencode. urlencode writes a space as "+", which is
+        # right for a web form and wrong here: a mail client reads the
+        # plus in a mailto as a plus, so the subject arrives full of them.
+        q = _url.quote
+        ask = "mailto:%s?subject=%s&body=%s" % (
+            email,
+            q("About your drawing: %s" % art.short_title, safe=""),
+            q(body, safe=""),
+        )
+
     return _render(request, "gallery/piece.html", {
         "piece": piece, "neighbours": nb, "base_url": base, "jsonld": jsonld,
+        "ask_url": ask,
         "footer_name": (site.get("footer") or {}).get("footer_name"),
     })

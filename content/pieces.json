@@ -10,7 +10,9 @@
     "desc": "One uniform, two builds, to check the design does not depend on the body wearing it.",
     "portrait": true,
     "published": true,
-    "order": 1
+    "order": 1,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "batman-axe-shout",
@@ -23,7 +25,9 @@
     "desc": "Second of the axe pair. Solid black used as shape rather than as shadow.",
     "portrait": true,
     "published": true,
-    "order": 2
+    "order": 2,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "superman-suit-ink",
@@ -36,7 +40,9 @@
     "desc": "A redesign: the suit broken into plates, to see how far it goes and still reads as Superman.",
     "portrait": true,
     "published": true,
-    "order": 3
+    "order": 3,
+    "character": "Superman",
+    "universe": "dc"
   },
   {
     "slug": "knight-callouts",
@@ -49,7 +55,9 @@
     "desc": "Each piece of armour called out on its own, then assembled on the figure.",
     "portrait": true,
     "published": true,
-    "order": 4
+    "order": 4,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "hero-concept-caped",
@@ -62,7 +70,9 @@
     "desc": "The same language with a cape added, to see what the silhouette gains.",
     "portrait": true,
     "published": true,
-    "order": 5
+    "order": 5,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "monster-lineup",
@@ -75,7 +85,9 @@
     "desc": "Drawn at one scale so the silhouettes can be compared against each other.",
     "portrait": false,
     "published": true,
-    "order": 6
+    "order": 6,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "character-concepts",
@@ -88,7 +100,9 @@
     "desc": "Original designs: armour plating, harness and belt rig worked out on the page.",
     "portrait": true,
     "published": true,
-    "order": 7
+    "order": 7,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "gl-suit-design",
@@ -101,7 +115,9 @@
     "desc": "Costume resolved in ink: panel breaks, forearm armour, boot build.",
     "portrait": true,
     "published": true,
-    "order": 8
+    "order": 8,
+    "character": "Green Lantern",
+    "universe": "dc"
   },
   {
     "slug": "green-lantern-glow",
@@ -114,7 +130,9 @@
     "desc": "A redesign of the suit: armour panels and piping, with the emblem as the only light.",
     "portrait": false,
     "published": true,
-    "order": 9
+    "order": 9,
+    "character": "Green Lantern",
+    "universe": "dc"
   },
   {
     "slug": "green-lantern-walk",
@@ -127,7 +145,9 @@
     "desc": "Suit design worked out on the walk, so the panels have to hold while the body moves.",
     "portrait": true,
     "published": true,
-    "order": 10
+    "order": 10,
+    "character": "Green Lantern",
+    "universe": "dc"
   },
   {
     "slug": "gambit",
@@ -140,7 +160,9 @@
     "desc": "Head first, then the figure, so the coat could be built around a face that already worked.",
     "portrait": false,
     "published": true,
-    "order": 11
+    "order": 11,
+    "character": "Gambit",
+    "universe": "marvel"
   },
   {
     "slug": "green-lantern-armour",
@@ -153,7 +175,9 @@
     "desc": "The armour broken into segments that still let the figure walk.",
     "portrait": true,
     "published": true,
-    "order": 12
+    "order": 12,
+    "character": "Green Lantern",
+    "universe": "dc"
   },
   {
     "slug": "gl-colour-design",
@@ -166,7 +190,9 @@
     "desc": "The design taken to colour, flying, with the ring as the light source.",
     "portrait": false,
     "published": true,
-    "order": 13
+    "order": 13,
+    "character": "Green Lantern",
+    "universe": "dc"
   },
   {
     "slug": "captain-marvel",
@@ -179,7 +205,9 @@
     "desc": "Hard-surface armour over a female figure, with the light sourced from her hands.",
     "portrait": true,
     "published": true,
-    "order": 14
+    "order": 14,
+    "character": "Captain Marvel",
+    "universe": "marvel"
   },
   {
     "slug": "jay-garrick",
@@ -192,7 +220,9 @@
     "desc": "Period costume: tin helmet, rolled denim, boots, built as clothing rather than a suit.",
     "portrait": true,
     "published": true,
-    "order": 15
+    "order": 15,
+    "character": "Flash",
+    "universe": "dc"
   },
   {
     "slug": "green-lantern-standing",
@@ -205,7 +235,9 @@
     "desc": "Third pass at the same suit. The plating got simpler each time.",
     "portrait": true,
     "published": true,
-    "order": 16
+    "order": 16,
+    "character": "Green Lantern",
+    "universe": "dc"
   },
   {
     "slug": "cyclops-suit-graphite",
@@ -218,7 +250,9 @@
     "desc": "Costume design pass in graphite, before any colour was tried on it.",
     "portrait": false,
     "published": true,
-    "order": 17
+    "order": 17,
+    "character": "Cyclops",
+    "universe": "marvel"
   },
   {
     "slug": "portrait-study",
@@ -231,20 +265,24 @@
     "desc": "A likeness from life rather than from a film still. A different problem entirely.",
     "portrait": false,
     "published": true,
-    "order": 18
+    "order": 18,
+    "character": "",
+    "universe": "original"
   },
   {
-    "slug": "nightwing",
-    "file": "nightwing.jpg",
+    "slug": "nightcrawler-gesture",
+    "file": "nightcrawler-gesture.jpg",
     "section": "studies",
-    "title": "Shalin Bhavsar Nightwing #19 Pencil",
+    "title": "Shalin Bhavsar Nightcrawler #19 Pencil",
     "medium": "graphite",
     "date": "November 2025",
-    "alt": "Loose graphite gesture of an acrobatic figure crouched mid-turn holding a curved sword",
+    "alt": "Loose graphite gesture of Nightcrawler crouched mid-turn, pointed tail curling behind, holding a curved sword",
     "desc": "Kept at gesture stage: the action matters more than the finish.",
     "portrait": false,
     "published": true,
-    "order": 19
+    "order": 19,
+    "character": "Nightcrawler",
+    "universe": "marvel"
   },
   {
     "slug": "animal-studies",
@@ -257,7 +295,9 @@
     "desc": "Elephant, dog, turtle, raccoon and raptor, direct in ink.",
     "portrait": true,
     "published": true,
-    "order": 20
+    "order": 20,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "dc-character-studies",
@@ -270,7 +310,9 @@
     "desc": "Quick ink passes, kept loose to find a pose rather than finish one.",
     "portrait": true,
     "published": true,
-    "order": 21
+    "order": 21,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "inking-exercises",
@@ -283,7 +325,9 @@
     "desc": "Form drills in ink. The same hatching logic carries the costume work.",
     "portrait": true,
     "published": true,
-    "order": 22
+    "order": 22,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "character-studies-ink",
@@ -296,7 +340,9 @@
     "desc": "Faces and one full figure on a page, to keep the hand loose between finished pieces.",
     "portrait": true,
     "published": true,
-    "order": 23
+    "order": 23,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "justice-league-studies",
@@ -309,7 +355,9 @@
     "desc": "The same characters in and out of costume, to test whether the likeness survives the mask.",
     "portrait": true,
     "published": true,
-    "order": 24
+    "order": 24,
+    "character": "Justice League",
+    "universe": "dc"
   },
   {
     "slug": "anatomy-standing",
@@ -322,7 +370,9 @@
     "desc": "Straight anatomy, no costume. Weight on one leg so the shoulders and hips oppose.",
     "portrait": true,
     "published": true,
-    "order": 25
+    "order": 25,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "iron-man-construction",
@@ -335,7 +385,9 @@
     "desc": "The construction is left visible next to the finish, which is the point of the sheet.",
     "portrait": false,
     "published": true,
-    "order": 26
+    "order": 26,
+    "character": "Iron Man",
+    "universe": "marvel"
   },
   {
     "slug": "lion-study",
@@ -348,7 +400,9 @@
     "desc": "Hatching only. The mane's direction does all the modelling.",
     "portrait": false,
     "published": true,
-    "order": 27
+    "order": 27,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "vision-study",
@@ -361,7 +415,9 @@
     "desc": "Hands and head worked out separately, then left on the sheet rather than cleaned off.",
     "portrait": false,
     "published": true,
-    "order": 28
+    "order": 28,
+    "character": "Vision",
+    "universe": "marvel"
   },
   {
     "slug": "war-machine-helmet",
@@ -374,7 +430,9 @@
     "desc": "Helmet only, on grid paper, with the construction left in.",
     "portrait": false,
     "published": true,
-    "order": 29
+    "order": 29,
+    "character": "War Machine",
+    "universe": "marvel"
   },
   {
     "slug": "omni-man",
@@ -387,7 +445,9 @@
     "desc": "Testing how much weight a cape can carry without stealing the pose.",
     "portrait": true,
     "published": true,
-    "order": 30
+    "order": 30,
+    "character": "Omni-Man",
+    "universe": "other"
   },
   {
     "slug": "anatomy-seated",
@@ -400,7 +460,9 @@
     "desc": "Seated and braced, which puts the whole weight through one arm and the staff.",
     "portrait": false,
     "published": true,
-    "order": 31
+    "order": 31,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "omni-man-heads",
@@ -413,7 +475,9 @@
     "desc": "The same head three ways, to find which angle carries the character.",
     "portrait": false,
     "published": true,
-    "order": 32
+    "order": 32,
+    "character": "Omni-Man",
+    "universe": "other"
   },
   {
     "slug": "hulk-studies",
@@ -426,7 +490,9 @@
     "desc": "A head in motion and a torso at rest on the same sheet.",
     "portrait": false,
     "published": true,
-    "order": 33
+    "order": 33,
+    "character": "Hulk",
+    "universe": "marvel"
   },
   {
     "slug": "hulk-construction",
@@ -439,7 +505,9 @@
     "desc": "A heavy build blocked in red pencil: mass first, contour last.",
     "portrait": true,
     "published": true,
-    "order": 34
+    "order": 34,
+    "character": "Hulk",
+    "universe": "marvel"
   },
   {
     "slug": "flash-blue-pencil",
@@ -452,7 +520,9 @@
     "desc": "Blue pencil only: the stage where weight and the line of action get settled.",
     "portrait": false,
     "published": true,
-    "order": 35
+    "order": 35,
+    "character": "Flash",
+    "universe": "dc"
   },
   {
     "slug": "head-studies",
@@ -465,7 +535,9 @@
     "desc": "A page of heads in one sitting: different ages, builds and masks, no erasing.",
     "portrait": true,
     "published": true,
-    "order": 36
+    "order": 36,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "corps-group-shot",
@@ -478,7 +550,9 @@
     "desc": "Eight figures stacked into a single reading silhouette.",
     "portrait": true,
     "published": true,
-    "order": 37
+    "order": 37,
+    "character": "Green Lantern",
+    "universe": "dc"
   },
   {
     "slug": "batman-knightmare",
@@ -491,7 +565,9 @@
     "desc": "The earliest piece here, kept for the eyes inside the cowl.",
     "portrait": false,
     "published": true,
-    "order": 38
+    "order": 38,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "batcycle-2023",
@@ -504,7 +580,9 @@
     "desc": "The tyre is nearest and gets the sharpest edges; everything behind it softens.",
     "portrait": false,
     "published": true,
-    "order": 39
+    "order": 39,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "superman-reeve",
@@ -517,7 +595,9 @@
     "desc": "A likeness, not a costume: the whole thing lives or dies on the mouth and the eyes.",
     "portrait": false,
     "published": true,
-    "order": 40
+    "order": 40,
+    "character": "Superman",
+    "universe": "dc"
   },
   {
     "slug": "captain-america-portrait",
@@ -530,7 +610,9 @@
     "desc": "A likeness under a mask, which is harder than a likeness without one.",
     "portrait": false,
     "published": true,
-    "order": 41
+    "order": 41,
+    "character": "Captain America",
+    "universe": "marvel"
   },
   {
     "slug": "batcycle-2024",
@@ -543,7 +625,9 @@
     "desc": "The same machine eight months later, taken at speed instead of standing still.",
     "portrait": false,
     "published": true,
-    "order": 42
+    "order": 42,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "batman-armoured-bust",
@@ -556,7 +640,9 @@
     "desc": "Armour read as large planes first; the surface detail went in last.",
     "portrait": true,
     "published": true,
-    "order": 43
+    "order": 43,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "superman-flight",
@@ -569,7 +655,9 @@
     "desc": "The arm comes at the viewer and the cape closes the frame behind it.",
     "portrait": false,
     "published": true,
-    "order": 44
+    "order": 44,
+    "character": "Superman",
+    "universe": "dc"
   },
   {
     "slug": "wolverine-claws",
@@ -582,7 +670,9 @@
     "desc": "Twelve claws crossing in front of the face, each needing its own edge.",
     "portrait": false,
     "published": true,
-    "order": 45
+    "order": 45,
+    "character": "Wolverine",
+    "universe": "marvel"
   },
   {
     "slug": "superman-roundel",
@@ -595,7 +685,9 @@
     "desc": "Composed to fit a circle, so the shadow had to fill the corner the figure left.",
     "portrait": true,
     "published": true,
-    "order": 46
+    "order": 46,
+    "character": "Superman",
+    "universe": "dc"
   },
   {
     "slug": "batman-perched",
@@ -608,7 +700,9 @@
     "desc": "Drawn from below so the cape reads as a shape against the sky.",
     "portrait": true,
     "published": true,
-    "order": 47
+    "order": 47,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "captain-america-reverse",
@@ -621,7 +715,9 @@
     "desc": "Read entirely from behind: jacket, star field, shield strap.",
     "portrait": true,
     "published": true,
-    "order": 48
+    "order": 48,
+    "character": "Captain America",
+    "universe": "marvel"
   },
   {
     "slug": "peacemaker",
@@ -634,7 +730,9 @@
     "desc": "Likeness and plate carrier, worked wet-dark in graphite.",
     "portrait": false,
     "published": true,
-    "order": 49
+    "order": 49,
+    "character": "U.S.Agent",
+    "universe": "marvel"
   },
   {
     "slug": "sentry",
@@ -647,7 +745,9 @@
     "desc": "Flying straight at the viewer, so the foreshortening carries it or nothing does.",
     "portrait": true,
     "published": true,
-    "order": 50
+    "order": 50,
+    "character": "Sentry",
+    "universe": "marvel"
   },
   {
     "slug": "batman-moulded-cowl",
@@ -660,7 +760,9 @@
     "desc": "Almost no line: the whole thing is built from value.",
     "portrait": false,
     "published": true,
-    "order": 51
+    "order": 51,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "superman-rising",
@@ -673,7 +775,9 @@
     "desc": "The cape is one long uninterrupted shape, which is the hardest part to keep clean.",
     "portrait": true,
     "published": true,
-    "order": 52
+    "order": 52,
+    "character": "Superman",
+    "universe": "dc"
   },
   {
     "slug": "reed-richards",
@@ -686,7 +790,9 @@
     "desc": "Likeness study built over a construction grid.",
     "portrait": true,
     "published": true,
-    "order": 53
+    "order": 53,
+    "character": "Fantastic Four",
+    "universe": "marvel"
   },
   {
     "slug": "green-lantern-construct",
@@ -699,7 +805,9 @@
     "desc": "The construct is the light source, so every plane on the suit answers to it.",
     "portrait": false,
     "published": true,
-    "order": 54
+    "order": 54,
+    "character": "Green Lantern",
+    "universe": "dc"
   },
   {
     "slug": "hulk-portrait",
@@ -712,7 +820,9 @@
     "desc": "Scale handled by crowding the frame rather than by drawing anything beside him.",
     "portrait": false,
     "published": true,
-    "order": 55
+    "order": 55,
+    "character": "Hulk",
+    "universe": "marvel"
   },
   {
     "slug": "fantastic-four",
@@ -725,7 +835,9 @@
     "desc": "Four figures staged on one canvas, each read as a flat colour shape before any detail.",
     "portrait": false,
     "published": true,
-    "order": 56
+    "order": 56,
+    "character": "Fantastic Four",
+    "universe": "marvel"
   },
   {
     "slug": "jay-garrick-portrait",
@@ -738,7 +850,9 @@
     "desc": "The helmet brim throws the eyes into shadow, so the face reads from the jaw up.",
     "portrait": true,
     "published": true,
-    "order": 57
+    "order": 57,
+    "character": "Flash",
+    "universe": "dc"
   },
   {
     "slug": "red-season",
@@ -751,7 +865,9 @@
     "desc": "A lone figure held against the landscape rather than set in front of it.",
     "portrait": false,
     "published": true,
-    "order": 58
+    "order": 58,
+    "character": "",
+    "universe": "original"
   },
   {
     "slug": "batman-ink",
@@ -764,7 +880,9 @@
     "desc": "Solid blacks, almost no line: the cowl is cut out of the dark.",
     "portrait": false,
     "published": true,
-    "order": 59
+    "order": 59,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "superman-ink",
@@ -777,7 +895,9 @@
     "desc": "Shot from below with the emblem as the one solid shape.",
     "portrait": true,
     "published": true,
-    "order": 60
+    "order": 60,
+    "character": "Superman",
+    "universe": "dc"
   },
   {
     "slug": "namor",
@@ -790,7 +910,9 @@
     "desc": "Open line, almost no black. The trident carries the weight instead.",
     "portrait": true,
     "published": true,
-    "order": 61
+    "order": 61,
+    "character": "Namor",
+    "universe": "marvel"
   },
   {
     "slug": "batman-axe",
@@ -803,7 +925,9 @@
     "desc": "Armour over the usual suit, with the weight carried in the boots.",
     "portrait": true,
     "published": true,
-    "order": 62
+    "order": 62,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "cyclops-ink",
@@ -816,7 +940,9 @@
     "desc": "Hand to the visor: the gesture that makes the costume legible.",
     "portrait": false,
     "published": true,
-    "order": 63
+    "order": 63,
+    "character": "Cyclops",
+    "universe": "marvel"
   },
   {
     "slug": "flash-run",
@@ -829,7 +955,9 @@
     "desc": "Everything in the drawing rakes one way, including the background.",
     "portrait": true,
     "published": true,
-    "order": 64
+    "order": 64,
+    "character": "Flash",
+    "universe": "dc"
   },
   {
     "slug": "magneto-ink",
@@ -842,7 +970,9 @@
     "desc": "Cape spread as a frame around a small, still figure.",
     "portrait": true,
     "published": true,
-    "order": 65
+    "order": 65,
+    "character": "Magneto",
+    "universe": "marvel"
   },
   {
     "slug": "doctor-doom-hood",
@@ -855,7 +985,9 @@
     "desc": "The hood eats most of the head, so the mask has to work in a small area.",
     "portrait": false,
     "published": true,
-    "order": 66
+    "order": 66,
+    "character": "Doctor Doom",
+    "universe": "marvel"
   },
   {
     "slug": "nightcrawler",
@@ -868,7 +1000,9 @@
     "desc": "The tail finishes the line of action the arms start.",
     "portrait": false,
     "published": true,
-    "order": 67
+    "order": 67,
+    "character": "Nightcrawler",
+    "universe": "marvel"
   },
   {
     "slug": "antman-wasp",
@@ -881,7 +1015,9 @@
     "desc": "Two characters at wildly different scale, sharing one silhouette.",
     "portrait": false,
     "published": true,
-    "order": 68
+    "order": 68,
+    "character": "Ant-Man & Wasp",
+    "universe": "marvel"
   },
   {
     "slug": "spider-man-rescue",
@@ -894,7 +1030,9 @@
     "desc": "Two bodies on one web line, so the weight had to hang from a single point.",
     "portrait": true,
     "published": true,
-    "order": 69
+    "order": 69,
+    "character": "Spider-Man",
+    "universe": "marvel"
   },
   {
     "slug": "batman-cowl-portrait",
@@ -907,7 +1045,9 @@
     "desc": "Face-on and close, which leaves nowhere for a mistake in the eyes to hide.",
     "portrait": false,
     "published": true,
-    "order": 70
+    "order": 70,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "aquaman",
@@ -920,7 +1060,9 @@
     "desc": "Scale armour inked one row at a time, so it still reads as one surface.",
     "portrait": true,
     "published": true,
-    "order": 71
+    "order": 71,
+    "character": "Aquaman",
+    "universe": "dc"
   },
   {
     "slug": "hawkman-ink",
@@ -933,7 +1075,9 @@
     "desc": "Every feather inked individually so the wings still read as one shape.",
     "portrait": true,
     "published": true,
-    "order": 72
+    "order": 72,
+    "character": "Hawkman",
+    "universe": "dc"
   },
   {
     "slug": "hawkman-and-hawkgirl",
@@ -946,7 +1090,9 @@
     "desc": "Paired busts; harness, helm and wing detail.",
     "portrait": true,
     "published": true,
-    "order": 73
+    "order": 73,
+    "character": "Hawkman",
+    "universe": "dc"
   },
   {
     "slug": "cyclops-graphite",
@@ -959,7 +1105,9 @@
     "desc": "The same character as the ink version, resolved as a likeness.",
     "portrait": false,
     "published": true,
-    "order": 74
+    "order": 74,
+    "character": "Cyclops",
+    "universe": "marvel"
   },
   {
     "slug": "cyclops-visor-colour",
@@ -972,7 +1120,9 @@
     "desc": "The graphite version came first; the colour sits on top of the same construction.",
     "portrait": false,
     "published": true,
-    "order": 75
+    "order": 75,
+    "character": "Cyclops",
+    "universe": "marvel"
   },
   {
     "slug": "magneto",
@@ -985,7 +1135,9 @@
     "desc": "An older face under a hard-surface helm, with the age carried in coloured pencil.",
     "portrait": true,
     "published": true,
-    "order": 76
+    "order": 76,
+    "character": "Magneto",
+    "universe": "marvel"
   },
   {
     "slug": "batman-knightmare-toned",
@@ -998,7 +1150,9 @@
     "desc": "Worked on toned paper so the paper itself carries the midtone.",
     "portrait": true,
     "published": true,
-    "order": 77
+    "order": 77,
+    "character": "Batman",
+    "universe": "dc"
   },
   {
     "slug": "cyclops-colour",
@@ -1011,7 +1165,9 @@
     "desc": "The suit resolved in colour: panel seams, shoulder plates and belt hardware.",
     "portrait": true,
     "published": true,
-    "order": 78
+    "order": 78,
+    "character": "Cyclops",
+    "universe": "marvel"
   },
   {
     "slug": "magneto-colour",
@@ -1024,7 +1180,9 @@
     "desc": "The cloak carries the silhouette; the helmet is the only hard edge in it.",
     "portrait": false,
     "published": true,
-    "order": 79
+    "order": 79,
+    "character": "Magneto",
+    "universe": "marvel"
   },
   {
     "slug": "captain-marvel-cosmic",
@@ -1037,7 +1195,9 @@
     "desc": "Figure drawn and rendered in Ohuhu alcohol marker, then cut out and set against a nebula painted digitally in PenUp.",
     "portrait": true,
     "published": true,
-    "order": 80
+    "order": 80,
+    "character": "Captain Marvel",
+    "universe": "marvel"
   },
   {
     "slug": "ironspider-marker",
@@ -1050,7 +1210,9 @@
     "desc": "Ohuhu alcohol marker on paper, the figure lifted onto a black ground. Crouched weight on the balls of the feet, the armour read as flat colour planes first and the rim light laid in last.",
     "portrait": true,
     "published": true,
-    "order": 81
+    "order": 81,
+    "character": "Spider-Man",
+    "universe": "marvel"
   },
   {
     "slug": "ghost-rider-digital",
@@ -1063,7 +1225,9 @@
     "desc": "Drawn and painted digitally in PenUp. Metal first, then the fire laid over it.",
     "portrait": true,
     "published": true,
-    "order": 82
+    "order": 82,
+    "character": "Ghost Rider",
+    "universe": "marvel"
   },
   {
     "slug": "superman-cape-ink",
@@ -1076,6 +1240,8 @@
     "desc": "Standing still on purpose. Everything is carried by the drape of the cape.",
     "portrait": true,
     "published": true,
-    "order": 83
+    "order": 83,
+    "character": "Superman",
+    "universe": "dc"
   }
 ]

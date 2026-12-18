@@ -12,6 +12,10 @@ on:
     branches: [main]
     paths-ignore:
       - "README.md"
+      # Notes left by visitors are committed by the worker. They are not
+      # part of the site, and rebuilding for each one would burn through
+      # the 500 free builds a month.
+      - "comments/**"
   workflow_dispatch:
 
 permissions:

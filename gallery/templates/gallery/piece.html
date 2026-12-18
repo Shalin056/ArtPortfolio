@@ -32,7 +32,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="{% static 'gallery/logo-light.png' %}">
 <link rel="stylesheet" href="{% static 'gallery/site.css' %}">
 <script>
@@ -61,15 +61,13 @@
        the logo rules to .logo, so a different wrapper leaves both the light
        and the dark mark visible at full size.
     {% endcomment %}
-    <div class="logo">
-      <a href="/" aria-label="Shalin Bhavsar, all work">
-        <img class="logo-mark logo-light" src="{% static 'gallery/logo-light.png' %}"
-             alt="" width="192" height="188">
-        <img class="logo-mark logo-dark" src="{% static 'gallery/logo-dark.png' %}"
-             alt="" width="192" height="188">
-      </a>
+    <a class="logo" href="/" aria-label="Shalin Bhavsar, back to all the work">
+      <img class="logo-mark logo-light" src="{% static 'gallery/logo-light.png' %}"
+           alt="" width="192" height="188">
+      <img class="logo-mark logo-dark" src="{% static 'gallery/logo-dark.png' %}"
+           alt="" width="192" height="188">
       <span class="logo-name">Shalin <span>Bhavsar</span></span>
-    </div>
+    </a>
     <div class="navlinks">
       <a href="/#work">Work</a>
       <a href="/#about">About</a>
@@ -91,17 +89,54 @@
     </figcaption>
   </figure>
 
+  {% comment %}
+     Comments on this drawing. Stored in comments/<slug>.json in the
+     repository and fetched when the page loads, rather than built in, so
+     a new comment appears without rebuilding and spending a deploy.
+  {% endcomment %}
+  <section class="note-box">
+    <h2>Comments</h2>
+    <div class="note-list" id="noteList"></div>
+    <p class="note-intro">Leave one of your own.</p>
+    <form id="noteForm" novalidate>
+      <input type="hidden" name="slug" value="{{ piece.slug }}">
+      <label class="note-field">
+        <span>Your name <em>(optional)</em></span>
+        <input type="text" name="name" maxlength="80" autocomplete="name">
+      </label>
+      <label class="note-field">
+        <span>Comment</span>
+        <textarea name="message" rows="4" maxlength="2000" required></textarea>
+      </label>
+      <div class="note-hp" aria-hidden="true">
+        <label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <button type="submit" class="note-send">Send</button>
+      <p class="note-status" id="noteStatus" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  {% if ask_url %}<p class="piece-ask"><a href="{{ ask_url }}">Ask about this drawing</a></p>{% endif %}
+
   {% if neighbours %}
-  <nav class="piece-nav">
-    {% if neighbours.prev %}<a class="piece-prev" href="/work/{{ neighbours.prev.slug }}/">&larr; {{ neighbours.prev.title }}</a>{% else %}<span></span>{% endif %}
-    {% if neighbours.next %}<a class="piece-next" href="/work/{{ neighbours.next.slug }}/">{{ neighbours.next.title }} &rarr;</a>{% else %}<span></span>{% endif %}
+  <nav class="piece-nav" aria-label="Previous and next drawing">
+    {% if neighbours.prev %}<a class="piece-step piece-prev" href="/work/{{ neighbours.prev.slug }}/">
+      <img src="{{ neighbours.prev.thumb }}" alt="" width="64" height="64" loading="lazy">
+      <span><em>&larr; Previous</em>{{ neighbours.prev.title }}</span>
+    </a>{% else %}<span></span>{% endif %}
+    {% if neighbours.next %}<a class="piece-step piece-next" href="/work/{{ neighbours.next.slug }}/">
+      <span><em>Next &rarr;</em>{{ neighbours.next.title }}</span>
+      <img src="{{ neighbours.next.thumb }}" alt="" width="64" height="64" loading="lazy">
+    </a>{% else %}<span></span>{% endif %}
   </nav>
   {% endif %}
 </main>
 
 <footer>
   <p>{{ footer_name|default:"Shalin Bhavsar" }}</p>
+  <p class="foot-rights">&copy; 2026 Shalin Bhavsar. All drawings are my own work.</p>
 </footer>
 
+<script src="{% static 'gallery/notes.js' %}" defer></script>
 </body>
 </html>

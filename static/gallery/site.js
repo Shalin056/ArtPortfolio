@@ -12,13 +12,53 @@ function bandFor(key){
   if(!b) return null;
   const fig = document.createElement('figure');
   fig.className = 'band';
+
+  /* The same drawing again, blown up, blurred and cropped to fill the
+     strip. A tall sheet shown whole leaves a wide black field either
+     side of it; this fills that with the drawing's own tone instead, so
+     the band reads as one thing rather than a picture marooned in a box.
+     Hidden from screen readers: it is the same image twice. */
+  const bg = document.createElement('img');
+  bg.className = 'band-bg';
+  bg.src = b.src; bg.alt = ''; bg.setAttribute('aria-hidden', 'true');
+  bg.loading = 'lazy'; bg.decoding = 'async';
+  fig.appendChild(bg);
+
   const img = document.createElement('img');
+  img.className = 'band-img';
   img.src = b.src; img.alt = b.alt; img.loading = 'lazy'; img.decoding = 'async';
   fig.appendChild(img);
   return fig;
 }
 
-let currentFilter = 'all';
+/* What narrows the gallery. Three things, and they combine: what kind of
+   work it is (a section or a medium), who it is of (a universe or a
+   character), and the search box. Each is independent, so "ink" AND
+   "Batman" AND the word "cape" can all apply at once - which is what one
+   filter at a time could not do. */
+const state = { kind: 'all', who: 'all', q: '', sort: 'curated' };
+
+/* Everything worth matching a search against, lowercased once per
+   drawing rather than on every keystroke. */
+WORKS.forEach(w => {
+  w._hay = [w.title, w.character, w.medium_label, w.section_label,
+            w.description, w.display_alt, w.date_display]
+    .filter(Boolean).join(' ').toLowerCase();
+});
+
+function matchesState(st, w){
+  if(st.kind !== 'all' && !w.tags.includes(st.kind)) return false;
+  if(st.who  !== 'all' && !w.tags.includes(st.who))  return false;
+  if(st.q){
+    // Every word has to appear somewhere, so "batman ink" narrows rather
+    // than widening the way an OR would.
+    for(const term of st.q.toLowerCase().split(/\s+/).filter(Boolean)){
+      if(!w._hay.includes(term)) return false;
+    }
+  }
+  return true;
+}
+const matches = (w) => matchesState(state, w);
 
 const SECTION_ORDER = ['design', 'studies', 'rendered'];
 
@@ -34,12 +74,18 @@ const TILE_SIZES = '(max-width: 650px) 77vw, 450px';
 
 function makeCard(w){
   const card = document.createElement('div');
-  card.className = 'card';
+  /* The tile's frame follows the drawing's shape. Every tile used to be
+     the same 4:5 box, so a wide drawing sat in it with deep empty bands
+     above and below while a tall one filled it - identical frames, very
+     different-looking drawings, which is what made the grid look uneven.
+     Grouping by shape is what makes this work: a row is now all one
+     frame, so the tops and bottoms line up. */
+  card.className = 'card shape-' + (w.shape || 'square');
   card.innerHTML = `
     <div class="imgwrap"><img src="${w.thumb || w.image}" ${w.srcset ? `srcset="${w.srcset}" sizes="${TILE_SIZES}"` : ''} alt="${escapeHtml(w.display_alt)}" loading="lazy"></div>
     <div class="card-meta">
-      <h3>${escapeHtml(w.title)}</h3>
-      <span class="tag">${escapeHtml(w.date_display || '')}</span>
+      <h3>${escapeHtml(w.short_title || w.title)}</h3>
+      <span class="tag">${escapeHtml([w.medium_label, w.date_display].filter(Boolean).join(' \u00b7 '))}</span>
     </div>
   `;
   const img = card.querySelector('.imgwrap');
@@ -53,21 +99,60 @@ function makeCard(w){
   return card;
 }
 
+/* What the grid is showing right now, in the order it shows it. The
+   lightbox arrows walk this rather than the whole gallery, so filtering
+   to Batman and pressing next gives the next Batman. */
+let visibleWorks = [];
+
+/* Sorting counts here too. The three sections are an argument about
+   how to read the work, and newest-first is a different argument, so
+   the headings come off rather than sitting over a shuffled grid. */
+const isUnfiltered = () =>
+  state.kind === 'all' && state.who === 'all' && !state.q && state.sort === 'curated';
+
+/* Newest first. made_on is a real date parsed from the written one, so
+   "November 2025" and "2026" can sit in the same order. Ties fall back
+   to the curated order, which keeps the result stable rather than
+   letting the browser decide. */
+function sortWorks(list){
+  if(state.sort !== 'newest') return list;
+  return list.slice().sort((a, b) => {
+    const da = a.made_on || '', db = b.made_on || '';
+    if(da !== db) return db < da ? -1 : 1;     // later date first
+    return (a.order || 0) - (b.order || 0);
+  });
+}
+
 function renderGallery(){
   const host = document.getElementById('gallery');
-  const works = WORKS.filter(w => currentFilter === 'all' || w.tags.includes(currentFilter));
+  const works = sortWorks(WORKS.filter(matches));
+  visibleWorks = works;
   host.innerHTML = '';
+  host.className = 'gallery-sections';
+  updateCounts();
+  updateTally(works.length);
 
   if(works.length === 0){
-    host.innerHTML = '<div class="empty-msg">No pieces in this category yet.</div>';
+    // Say what was asked for and offer a way out, rather than a dead end.
+    const box = document.createElement('div');
+    box.className = 'empty-msg';
+    box.textContent = 'Nothing matches ' + describeFilters() + '.';
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'empty-clear';
+    clear.textContent = 'Clear filters';
+    clear.addEventListener('click', clearFilters);
+    box.appendChild(document.createElement('br'));
+    box.appendChild(clear);
+    host.appendChild(box);
     return;
   }
 
-  // Unfiltered: keep the three sections visible, since the order is the argument.
-  // Filtered: one flat grid, because the grouping would mostly be empty.
-  if(currentFilter !== 'all'){
-    host.className = 'gallery-sections';
-    const band = bandFor(currentFilter);
+  // Nothing applied: keep the three sections, since their order is the
+  // argument the page makes. Narrowed: one flat grid, because the
+  // grouping would mostly be empty headings.
+  if(!isUnfiltered()){
+    const band = state.kind !== 'all' ? bandFor(state.kind) : null;
     if(band) host.appendChild(band);
     const grid = document.createElement('div');
     grid.className = 'gallery';
@@ -76,7 +161,6 @@ function renderGallery(){
     return;
   }
 
-  host.className = 'gallery-sections';
   SECTION_ORDER.forEach(sec => {
     const inSection = works.filter(w => w.section === sec);
     if(inSection.length === 0) return;
@@ -103,32 +187,43 @@ function escapeHtml(str){
   return div.innerHTML;
 }
 
-/* ---- the jelly pill -------------------------------------------------
-   A single coloured pill behind the filter row that travels to whichever
-   button is active. Its position is measured from the buttons rather than
-   written into the CSS, because the row wraps at narrow widths and the
-   buttons change width when the webfont finishes loading. */
+/* ---- the filter controls -------------------------------------------
+   Each row holds one dimension and keeps its own active button, so each
+   needs its own jelly pill: the pill travels within its row, never
+   between rows.
+
+   Positions are measured from the buttons rather than written into the
+   CSS, because the rows wrap at some widths, scroll sideways at others,
+   and the buttons change width when the webfont finishes loading. */
 const filterBar = document.getElementById('filters');
-const pill = document.createElement('span');
-pill.className = 'filter-pill no-anim';
-pill.setAttribute('aria-hidden', 'true');
-filterBar.appendChild(pill);
-filterBar.classList.add('has-pill');
-
+const filterRows = [...filterBar.querySelectorAll('.filter-row')];
+const searchInput = document.getElementById('search');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let squishTimer;
 
-function movePill(animate){
-  const btn = filterBar.querySelector('.filter-btn.active');
-  if(!btn) return;
-  const bar = filterBar.getBoundingClientRect();
+filterRows.forEach(row => {
+  const pill = document.createElement('span');
+  pill.className = 'filter-pill no-anim';
+  pill.setAttribute('aria-hidden', 'true');
+  row.appendChild(pill);
+  row.classList.add('has-pill');
+  row._pill = pill;
+  row._squish = null;
+});
+
+function movePill(row, animate){
+  const pill = row._pill;
+  const btn = row.querySelector('.filter-btn.active');
+  if(!pill || !btn) return;
+  const bar = row.getBoundingClientRect();
   const box = btn.getBoundingClientRect();
-  if(!box.width) return;                    // row not laid out yet
+  if(!box.width) return;                    // not laid out yet
   if(!animate) pill.classList.add('no-anim');
   pill.style.width  = box.width + 'px';
   pill.style.height = box.height + 'px';
-  pill.style.setProperty('--x', (box.left - bar.left) + 'px');
-  pill.style.setProperty('--y', (box.top  - bar.top)  + 'px');
+  // scrollLeft matters: on a narrow screen the row scrolls sideways, and
+  // the pill sits inside that scrolling box with it.
+  pill.style.setProperty('--x', (box.left - bar.left + row.scrollLeft) + 'px');
+  pill.style.setProperty('--y', (box.top  - bar.top  + row.scrollTop)  + 'px');
   pill.style.opacity = '1';
   if(!animate){
     void pill.offsetWidth;                  // commit before re-enabling
@@ -136,42 +231,417 @@ function movePill(animate){
     return;
   }
   if(reduceMotion) return;
-  clearTimeout(squishTimer);
+  clearTimeout(row._squish);
   pill.classList.add('squish');
-  squishTimer = setTimeout(() => pill.classList.remove('squish'), 230);
+  row._squish = setTimeout(() => pill.classList.remove('squish'), 230);
 }
 
-movePill(false);
-// The buttons are set in a webfont; until it loads they are the wrong
-// width and the pill would settle in the wrong place.
-if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => movePill(false));
-// Re-measure when the row reflows: a resize, or a wrap onto another line.
-if(window.ResizeObserver) new ResizeObserver(() => movePill(false)).observe(filterBar);
-window.addEventListener('resize', () => movePill(false));
+const moveAllPills = (animate) => filterRows.forEach(r => movePill(r, animate));
+
+/* How many drawings each button would leave, given everything else that
+   is already applied. A button that would leave none is dimmed and does
+   nothing, so no click ever leads to an empty page. */
+function updateCounts(){
+  filterRows.forEach(row => {
+    const dim = row.dataset.dim;
+    // Sorting shows everything either way, so a count on it would just
+    // print the same number twice.
+    if(dim === 'sort') return;
+    row.querySelectorAll('.filter-btn').forEach(btn => {
+      const probe = Object.assign({}, state);
+      probe[dim] = btn.dataset.filter;
+      const n = WORKS.reduce((acc, w) => acc + (matchesState(probe, w) ? 1 : 0), 0);
+      let tag = btn.querySelector('.chip-n');
+      if(!tag){
+        tag = document.createElement('span');
+        tag.className = 'chip-n';
+        btn.appendChild(tag);
+      }
+      tag.textContent = n;
+      const dead = n === 0 && !btn.classList.contains('active');
+      btn.classList.toggle('is-empty', dead);
+      btn.disabled = dead;
+    });
+  });
+}
+
+function updateTally(n){
+  const el = document.getElementById('countLabel');
+  if(!el) return;
+  el.textContent = isUnfiltered()
+    ? n + (n === 1 ? ' piece' : ' pieces')
+    : n + ' of ' + WORKS.length;
+}
+
+function describeFilters(){
+  const bits = [];
+  filterRows.forEach(row => {
+    const v = state[row.dataset.dim];
+    if(v === 'all') return;
+    const btn = row.querySelector(`.filter-btn[data-filter="${CSS.escape(v)}"]`);
+    if(btn) bits.push(btn.firstChild.textContent.trim());
+  });
+  if(state.q) bits.push('\u201c' + state.q + '\u201d');
+  return bits.length ? bits.join(' + ') : 'that';
+}
+
+/* ---- keeping the address bar in step --------------------------------
+   So a narrowed gallery can be shared, reloaded, and reached again with
+   the back button. replaceState rather than pushState: typing in the
+   search box should not fill the history with one entry per letter. */
+function syncUrl(){
+  // Not while a drawing is open: the address then belongs to that piece.
+  if(lightbox && lightbox.classList.contains('open')) return;
+  const p = new URLSearchParams();
+  if(state.kind !== 'all') p.set('kind', state.kind);
+  if(state.who  !== 'all') p.set('who',  state.who);
+  if(state.q)              p.set('q',    state.q);
+  if(state.sort !== 'curated') p.set('sort', state.sort);
+  const qs = p.toString();
+  try {
+    history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + '#work');
+  } catch(e) {}
+}
+
+function setActive(row, value){
+  let found = null;
+  row.querySelectorAll('.filter-btn').forEach(b => {
+    const on = b.dataset.filter === value;
+    b.classList.toggle('active', on);
+    if(on) found = b;
+  });
+  // A value from the address bar that no longer has a button: fall back
+  // rather than leaving the row with nothing lit.
+  if(!found){
+    // Not every row has an "all": the sort row's resting state is its
+    // first button. Falling back to that keeps every row lit.
+    const fallback = row.querySelector('.filter-btn[data-filter="all"]')
+                  || row.querySelector('.filter-btn');
+    if(fallback){
+      state[row.dataset.dim] = fallback.dataset.filter;
+      fallback.classList.add('active');
+    }
+  }
+}
+
+/* On a narrow screen the rows scroll sideways, so a chip restored from
+   a shared link can be sitting off to the right where nobody would see
+   it was lit. */
+function revealActive(row){
+  const btn = row.querySelector('.filter-btn.active');
+  if(!btn || row.scrollWidth <= row.clientWidth) return;
+  const b = btn.getBoundingClientRect(), r = row.getBoundingClientRect();
+  if(b.left < r.left || b.right > r.right){
+    row.scrollLeft += (b.left - r.left) - (r.width - b.width) / 2;
+  }
+}
+
+function applyState(animate){
+  filterRows.forEach(row => setActive(row, state[row.dataset.dim]));
+  if(searchInput && searchInput.value !== state.q) searchInput.value = state.q;
+  renderGallery();
+  moveAllPills(animate);
+  filterRows.forEach(revealActive);
+  syncUrl();
+}
+
+function clearFilters(){
+  state.kind = 'all'; state.who = 'all'; state.q = '';
+  applyState(true);
+}
+
+function readUrl(){
+  const p = new URLSearchParams(location.search);
+  state.kind = p.get('kind') || 'all';
+  state.who  = p.get('who')  || 'all';
+  state.q    = (p.get('q')   || '').slice(0, 80);
+  state.sort = p.get('sort') === 'newest' ? 'newest' : 'curated';
+}
 
 filterBar.addEventListener('click', (e) => {
   const btn = e.target.closest('.filter-btn');
-  if(!btn) return;
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  movePill(true);
-  currentFilter = btn.dataset.filter;
+  if(!btn || btn.disabled) return;
+  const row = btn.closest('.filter-row');
+  if(!row) return;
+  const dim = row.dataset.dim;
+  const value = btn.dataset.filter;
+  // Clicking the lit button again lets go of that dimension - except
+  // sorting, which is always in one state or the other.
+  state[dim] = (dim !== 'sort' && state[dim] === value && value !== 'all')
+    ? 'all' : value;
+  setActive(row, state[dim]);
   renderGallery();
+  movePill(row, true);
+  syncUrl();
 });
 
+if(searchInput){
+  let typing;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(typing);
+    // Short wait: re-rendering 83 cards on every keystroke is wasted work
+    // and makes the field feel heavy.
+    typing = setTimeout(() => {
+      state.q = searchInput.value.trim().slice(0, 80);
+      renderGallery();
+      moveAllPills(false);
+      syncUrl();
+    }, 140);
+  });
+  searchInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape'){ searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); }
+  });
+}
+
+// The buttons are set in a webfont; until it loads they are the wrong
+// width and the pills would settle in the wrong place.
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveAllPills(false));
+// Re-measure when a row reflows: a resize, or a wrap onto another line.
+if(window.ResizeObserver){
+  const ro = new ResizeObserver(() => moveAllPills(false));
+  filterRows.forEach(r => ro.observe(r));
+}
+window.addEventListener('resize', () => moveAllPills(false));
+
 const lightbox = document.getElementById('lightbox');
+const lbPrev = document.getElementById('lightboxPrev');
+const lbNext = document.getElementById('lightboxNext');
+const lbRelated = document.getElementById('lightboxRelated');
+const lbSide = document.getElementById('lightboxSide');
+const lbSideTitle = document.getElementById('lightboxSideTitle');
+const lbCount = document.getElementById('lightboxCount');
+const noteForm = document.getElementById('noteForm');
+const noteStatus = document.getElementById('noteStatus');
+
+let currentSlug = null;
+
+/* Other drawings worth seeing next to this one: the same character if
+   it has one, otherwise the same kind of work. Studies and original
+   designs have no character, and an empty panel is worse than a panel
+   of the rest of its section. */
+function relatedTo(w){
+  if(w.character){
+    const same = WORKS.filter(x => x.character === w.character && x.slug !== w.slug);
+    if(same.length) return { title: 'More ' + w.character, list: same };
+  }
+  const sec = WORKS.filter(x => x.section === w.section && x.slug !== w.slug);
+  return { title: 'More ' + (w.section_label || 'work').toLowerCase(), list: sec };
+}
+
+function fillRelated(w){
+  const { title, list } = relatedTo(w);
+  lbRelated.innerHTML = '';
+  if(!list.length){ lbSide.hidden = true; return; }
+  lbSide.hidden = false;
+  lbSideTitle.textContent = title;
+  // Capped: the panel is for a glance sideways, not a second gallery.
+  list.slice(0, 12).forEach(x => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lb-rel';
+    b.title = x.short_title || x.title;
+    b.innerHTML = `<img src="${x.thumb || x.image}" alt="${escapeHtml(x.display_alt)}" loading="lazy">`;
+    b.addEventListener('click', () => showPiece(x, true));
+    lbRelated.appendChild(b);
+  });
+}
+
+const lbImg = document.getElementById('lightboxImg');
+
+/* Zoom. A drawing opened on a laptop shows at roughly a third of the
+   detail in the file, and for graphite the line quality is the work, so
+   there has to be a way to get at it. Clicking the drawing swaps the
+   fitted view for the file at its own size and lets the overlay scroll.
+   The image is reset to fitted whenever the drawing changes, so stepping
+   through does not leave the next one zoomed into a corner. */
+let zoomed = false;
+
+function setZoom(on){
+  zoomed = !!on;
+  lbImg.classList.toggle('zoomed', zoomed);
+  lightbox.classList.toggle('is-zoomed', zoomed);
+  const hint = document.getElementById('lightboxZoom');
+  if(hint) hint.textContent = zoomed ? 'Fit to screen' : 'See it full size';
+  if(zoomed){
+    // Start in the middle rather than the top left corner.
+    requestAnimationFrame(() => {
+      lightbox.scrollLeft = (lightbox.scrollWidth - lightbox.clientWidth) / 2;
+    });
+  } else {
+    lightbox.scrollLeft = 0;
+  }
+}
+
+/* An email about this drawing, already addressed and already naming the
+   piece. The address comes from the page rather than this file, so it
+   stays in step with the one in the footer.
+
+   encodeURIComponent, not raw text: a title with an & in it would
+   otherwise cut the subject short. */
+const ASK_TO = (document.querySelector('a[href^="mailto:"]') || {})
+  .href ? (document.querySelector('a[href^="mailto:"]').href.replace('mailto:', '').split('?')[0]) : '';
+
+function fillAsk(w){
+  const ask = document.getElementById('lightboxAsk');
+  if(!ask) return;
+  if(!ASK_TO){ ask.hidden = true; return; }
+  ask.hidden = false;
+  const name = w.short_title || w.title;
+  const subject = 'About your drawing: ' + name;
+  const body = 'Hello Shalin,\n\nI was looking at "' + name + '"'
+             + (w.date_display ? ' (' + w.date_display + ')' : '')
+             + ' on your portfolio.\n\n';
+  ask.href = 'mailto:' + ASK_TO
+           + '?subject=' + encodeURIComponent(subject)
+           + '&body=' + encodeURIComponent(body);
+}
+
+/* The drawings either side, so stepping is a choice rather than a
+   gamble. They walk the same filtered list the arrows do, and wrap the
+   same way, so what is shown is always what the arrow will open. */
+function fillPeeks(i, many){
+  const pairs = [
+    [document.getElementById('lbPeekPrev'), -1],
+    [document.getElementById('lbPeekNext'), +1],
+  ];
+  pairs.forEach(([el, delta]) => {
+    if(!el) return;
+    if(!many){ el.hidden = true; return; }
+    const n = visibleWorks.length;
+    const target = visibleWorks[(i + delta + n) % n];
+    if(!target){ el.hidden = true; return; }
+    el.hidden = false;
+    const img = el.querySelector('img');
+    img.src = target.thumb || target.image;
+    img.alt = '';
+    el.querySelector('span').textContent = target.short_title || target.title;
+    el.setAttribute('aria-label',
+      (delta < 0 ? 'Previous: ' : 'Next: ') + (target.short_title || target.title));
+    el.dataset.slug = target.slug;
+  });
+}
+
 function fillLightbox(w){
+  currentSlug = w.slug;
+  setZoom(false);
   document.getElementById('lightboxImg').src = w.image;
   document.getElementById('lightboxImg').alt = w.display_alt;
-  document.getElementById('lightboxTitle').textContent = w.title;
+  document.getElementById('lightboxTitle').textContent = w.short_title || w.title;
   document.getElementById('lightboxMeta').textContent =
     (w.date_display || '') +
     (w.description ? '. ' + w.description : '');
+
+  const i = visibleWorks.findIndex(x => x.slug === w.slug);
+  const many = visibleWorks.length > 1 && i !== -1;
+  lbCount.textContent = many ? `${i + 1} of ${visibleWorks.length}` : '';
+  lbPrev.hidden = !many;
+  lbNext.hidden = !many;
+
+  fillAsk(w);
+  fillPeeks(i, many);
+  fillRelated(w);
+
+  /* Point the comment box at the drawing now on screen: clear what was
+     half-typed, then hand the slug to notes.js, which loads that
+     drawing's comments. reset() comes first because it restores every
+     field to its markup default, the hidden slug included. */
+  if(noteForm){
+    noteForm.reset();
+    noteStatus.textContent = '';
+    noteStatus.className = 'note-status';
+    noteForm.querySelector('[name=slug]').value = w.slug;
+  }
+  // notes.js is deferred, so on a very early click it may not be ready.
+  if(window.NoteBox) window.NoteBox.setPiece(w.slug);
 }
 
+/* Move to another drawing with the lightbox already open. The address
+   is replaced rather than pushed, so stepping through twenty drawings
+   still leaves one press of back to get out. */
+function showPiece(w, replace){
+  fillLightbox(w);
+  lightbox.scrollTop = 0;
+  try {
+    if(replace) history.replaceState({ slug: w.slug }, '', '/work/' + w.slug + '/');
+  } catch (e) {}
+}
+
+function step(delta){
+  if(!visibleWorks.length) return;
+  const i = visibleWorks.findIndex(x => x.slug === currentSlug);
+  if(i === -1) return;
+  // Wraps, so the last drawing's next is the first rather than nothing.
+  const next = visibleWorks[(i + delta + visibleWorks.length) % visibleWorks.length];
+  showPiece(next, true);
+}
+
+/* Where the page was before a drawing was opened. Closing used to land
+   the visitor somewhere else entirely - open from halfway down a long
+   grid, close, and the page was a thousand pixels further up. */
+let scrollBeforeOpen = 0;
+
+/* The browser restores its own remembered scroll position when the back
+   button fires, and it does so after our handler runs - so setting the
+   position there was simply overwritten. Taking it over here, and
+   putting the page back on the next frame, is what actually holds. */
+if('scrollRestoration' in history){
+  try { history.scrollRestoration = 'manual'; } catch(e) {}
+}
+
+function restorePlace(){
+  const go = () => {
+    try { window.scrollTo({ top: scrollBeforeOpen, left: 0, behavior: 'instant' }); }
+    catch(e) { window.scrollTo(0, scrollBeforeOpen); }
+  };
+  go();
+  requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
+}
+
+/* Where focus was before the drawing opened, so it can be put back. */
+let focusBeforeOpen = null;
+
+/* Everything inside the open drawing that can take focus, in the order
+   the keyboard walks them. Asked for fresh each time: the related panel
+   and the comment list are rebuilt per drawing. */
+function lightboxStops(){
+  return [...lightbox.querySelectorAll(
+    'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+  )].filter(el => el.offsetParent !== null || el === document.activeElement);
+}
+
+/* Tab must stay inside the open drawing. Without this the next Tab goes
+   to the gallery behind it: the visitor is walking a page they cannot
+   see, and the drawing's own buttons and comment box are unreachable in
+   order. */
+function trapTab(e){
+  if(e.key !== 'Tab') return;
+  if(!lightbox.classList.contains('open')) return;
+  const stops = lightboxStops();
+  if(!stops.length) return;
+  const first = stops[0], last = stops[stops.length - 1];
+  if(e.shiftKey && (document.activeElement === first || !lightbox.contains(document.activeElement))){
+    e.preventDefault(); last.focus();
+  } else if(!e.shiftKey && document.activeElement === last){
+    e.preventDefault(); first.focus();
+  } else if(!lightbox.contains(document.activeElement)){
+    e.preventDefault(); first.focus();
+  }
+}
+document.addEventListener('keydown', trapTab);
+
 function openLightbox(w){
+  scrollBeforeOpen = window.scrollY;
+  focusBeforeOpen = document.activeElement;
   fillLightbox(w);
   lightbox.classList.add('open');
+  /* Hold the gallery still. Without this a scroll inside the drawing
+     carries on into the page behind it once the overlay reaches its end,
+     which on a phone means closing the drawing somewhere else entirely. */
+  document.documentElement.classList.add('is-locked');
+  lightbox.scrollTop = 0;
+  // Into the drawing, not left behind on the card.
+  const close = document.getElementById('lightboxClose');
+  if(close) close.focus();
   /* Put the piece's own address in the address bar while it is open, so
      the link can be copied and the back button closes the lightbox rather
      than leaving the site. That address is a real page: /work/<slug>/ is
@@ -182,6 +652,15 @@ function openLightbox(w){
 function closeLightbox(){
   if(!lightbox.classList.contains('open')) return;
   lightbox.classList.remove('open');
+  document.documentElement.classList.remove('is-locked');
+  setZoom(false);
+  restorePlace();
+  // Back to the card that was opened, so the keyboard carries on from
+  // where it left off rather than at the top of the page.
+  if(focusBeforeOpen && document.contains(focusBeforeOpen)){
+    try { focusBeforeOpen.focus({ preventScroll: true }); } catch (e) { focusBeforeOpen.focus(); }
+  }
+  focusBeforeOpen = null;
   // Undo the pushState rather than adding another entry, so one press of
   // back does not land the visitor on a piece they already closed.
   try { if(history.state && history.state.slug) history.back(); } catch (e) {}
@@ -191,14 +670,71 @@ window.addEventListener('popstate', (e) => {
   const slug = e.state && e.state.slug;
   if(slug){
     const w = WORKS.find(x => x.slug === slug);
-    if(w){ lightbox.classList.add('open'); fillLightbox(w); return; }
+    if(w){
+      lightbox.classList.add('open');
+      document.documentElement.classList.add('is-locked');
+      fillLightbox(w);
+      return;
+    }
   }
+  // The back button closing it has to let the gallery scroll again, and
+  // hand focus back, exactly as the close button does.
   lightbox.classList.remove('open');
+  document.documentElement.classList.remove('is-locked');
+  setZoom(false);
+  restorePlace();
+  if(focusBeforeOpen && document.contains(focusBeforeOpen)){
+    try { focusBeforeOpen.focus({ preventScroll: true }); } catch (e) {}
+  }
+  focusBeforeOpen = null;
 });
 
 document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
 lightbox.addEventListener('click', (e) => { if(e.target === lightbox) closeLightbox(); });
-document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeLightbox(); });
+[['lbPeekPrev', -1], ['lbPeekNext', 1]].forEach(([id, d]) => {
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('click', () => step(d));
+});
+lbPrev.addEventListener('click', () => step(-1));
+lbNext.addEventListener('click', () => step(1));
+
+/* Click the drawing to go in close, click again to come back. */
+lbImg.addEventListener('click', () => setZoom(!zoomed));
+const zoomBtn = document.getElementById('lightboxZoom');
+if(zoomBtn) zoomBtn.addEventListener('click', () => setZoom(!zoomed));
+
+/* Swipe sideways to step, which is what a thumb expects. Not while
+   zoomed: there a drag is panning around the drawing, not leaving it. */
+let touchX = 0, touchY = 0, touchLive = false;
+lightbox.addEventListener('touchstart', (e) => {
+  if(zoomed || e.touches.length !== 1){ touchLive = false; return; }
+  // A swipe that starts inside the comment box is scrolling it, not
+  // asking for the next drawing.
+  if(e.target.closest('.lb-note') || e.target.closest('.lightbox-side')){ touchLive = false; return; }
+  touchLive = true;
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+}, { passive: true });
+
+lightbox.addEventListener('touchend', (e) => {
+  if(!touchLive) return;
+  touchLive = false;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchX, dy = t.clientY - touchY;
+  // Clearly sideways, and far enough to be deliberate.
+  if(Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  step(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape'){ closeLightbox(); return; }
+  if(!lightbox.classList.contains('open')) return;
+  // Not while someone is typing a note: there the arrows move the caret.
+  const t = e.target;
+  if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  if(e.key === 'ArrowLeft'){ e.preventDefault(); step(-1); }
+  if(e.key === 'ArrowRight'){ e.preventDefault(); step(1); }
+});
 
 /* ---- hero ----------------------------------------------------------
    The opening image cycles rather than sitting on one piece. The slugs
@@ -281,7 +817,11 @@ function startHero(){
 }
 
 startHero();
-renderGallery();
+/* Start from whatever the address bar says, so a shared or reloaded
+   link opens already narrowed. No animation on this first pass: the
+   pills should be in place, not slide in from the corner. */
+readUrl();
+applyState(false);
 
 /* ---- theme ---------------------------------------------------------
    Three states, not two: an explicit choice, or "follow the system",
@@ -304,11 +844,139 @@ renderGallery();
     btn.setAttribute('title', 'Switch to ' + next + ' theme');
   };
 
-  btn.addEventListener('click', () => {
-    const next = showing() === 'dark' ? 'light' : 'dark';
+  const apply = (next) => {
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('theme', next); } catch(e) {}
     label();
+  };
+
+  const slow = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* The sweep starts and ends at the button, so the page looks lit from
+     the thing that was pressed. */
+  function originAndReach(){
+    const r = btn.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    // Far enough to clear the furthest corner from that point.
+    const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    return { x, y, reach };
+  }
+
+  /* Whichever face the button is left showing lights up with what it
+     just took in: the sun yellow, the moon a milky white. Slow: the
+     glow builds, holds for a moment and falls away, rather than
+     blinking. */
+  function glowFace(which){
+    btn.classList.remove('is-glowing', 'glow-sun', 'glow-moon');
+    void btn.offsetWidth;                   // restart the animation
+    btn.classList.add('is-glowing', which === 'sun' ? 'glow-sun' : 'glow-moon');
+    setTimeout(() => btn.classList.remove('is-glowing', 'glow-sun', 'glow-moon'), 2800);
+  }
+
+  /* Real light has no edge. A hard circle reads as a wipe, so the sweep
+     is a soft-edged radial mask instead: solid in the middle, falling
+     away to nothing over a wide band. Growing it moves that band across
+     the page, so every part of the page changes gradually as the edge
+     passes over it rather than all at once.
+
+     Built from mask-size and mask-position, both plain lengths, which
+     every browser interpolates smoothly. Animating the gradient itself
+     is far less reliable. */
+  const FEATHER = 'radial-gradient(closest-side, #000 0%, #000 34%,' +
+                  ' rgba(0,0,0,.84) 54%, rgba(0,0,0,.5) 72%,' +
+                  ' rgba(0,0,0,.18) 87%, rgba(0,0,0,0) 100%)';
+
+  const SWEEP_TO_LIGHT = 1850;
+  const SWEEP_TO_DARK  = 1850;
+  // Eases in gently rather than leaving at full speed, and settles for
+  // a long time at the end, so neither end of the sweep snaps.
+  const SWEEP_EASE = 'cubic-bezier(.34,.07,.2,1)';
+
+  /* Wide enough that the solid middle still clears the furthest corner
+     once the soft band is hanging off the edges. */
+  const spread = (reach) => reach / 0.34 * 2;
+
+  function maskFrames(x, y, reach, outward){
+    const big = spread(reach);
+    const at = (d) => (x - d / 2) + 'px ' + (y - d / 2) + 'px';
+    const shut = { maskSize: '0px 0px',  maskPosition: at(0),
+                   WebkitMaskSize: '0px 0px', WebkitMaskPosition: at(0) };
+    const open = { maskSize: big + 'px ' + big + 'px', maskPosition: at(big),
+                   WebkitMaskSize: big + 'px ' + big + 'px', WebkitMaskPosition: at(big) };
+    const frames = outward ? [shut, open] : [open, shut];
+    return frames.map(f => Object.assign({
+      maskImage: FEATHER, WebkitMaskImage: FEATHER,
+      maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat',
+    }, f));
+  }
+
+  /* Browsers without view transitions get the same gesture built by
+     hand: a soft-edged disc of the colour we are heading for opens out
+     of the button, the theme changes underneath it, the disc fades. */
+  function sweepByHand(next){
+    const { x, y, reach } = originAndReach();
+    const veil = document.createElement('div');
+    veil.className = 'theme-veil';
+    veil.style.background = next === 'light' ? '#ffffff' : '#0a0a0a';
+    document.body.appendChild(veil);
+    const a = veil.animate(maskFrames(x, y, reach, true), {
+      duration: next === 'light' ? SWEEP_TO_LIGHT : SWEEP_TO_DARK,
+      easing: SWEEP_EASE, fill: 'forwards',
+    });
+    const land = () => {
+      veil.remove();
+      glowFace(next === 'light' ? 'sun' : 'moon');
+    };
+    a.finished.then(() => {
+      apply(next);
+      veil.animate({ opacity: [1, 0] }, { duration: 520, easing: 'ease-out' })
+          .finished.then(land, land);
+    }, () => { apply(next); veil.remove(); });
+  }
+
+  btn.addEventListener('click', () => {
+    const next = showing() === 'dark' ? 'light' : 'dark';
+
+    if(slow.matches){ apply(next); return; }
+    if(!document.startViewTransition){ sweepByHand(next); return; }
+
+    const { x, y, reach } = originAndReach();
+
+    // Which copy of the page sits on top decides what the sweep means:
+    // going light, the new page opens out over the old one; going dark,
+    // the old lit page closes back into the button.
+    const toLight = next === 'light';
+    root.classList.add(toLight ? 'vt-to-light' : 'vt-to-dark');
+
+    const t = document.startViewTransition(() => apply(next));
+    t.ready.then(() => {
+      root.animate(maskFrames(x, y, reach, toLight), {
+        duration: toLight ? SWEEP_TO_LIGHT : SWEEP_TO_DARK,
+        easing: SWEEP_EASE,
+        /* Hold the last frame. Without this the mask stops applying the
+           moment the animation ends, so the layer springs back to fully
+           opaque for the frame or two before the browser takes the
+           transition down. Going dark that is the old lit page coming
+           back — a white flash right at the end. */
+        fill: 'forwards',
+        pseudoElement: toLight
+          ? '::view-transition-new(root)'
+          : '::view-transition-old(root)',
+      });
+    }).catch(() => {});
+    /* The glow waits for the sweep to finish, for two reasons. The face
+       that will be lit does not exist yet while the old theme is still
+       showing — the two icons swap with the theme — and during a view
+       transition the browser paints frozen pictures of the page, so
+       anything animating underneath them is not seen. Waiting reads
+       better anyway: the light settles, and then the icon lights up
+       with what it took in. */
+    const done = (glow) => {
+      root.classList.remove('vt-to-light', 'vt-to-dark');
+      if(glow) glowFace(toLight ? 'sun' : 'moon');
+    };
+    t.finished.then(() => done(true), () => done(false));
   });
 
   // Someone who has never pressed the button still follows their system,

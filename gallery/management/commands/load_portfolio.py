@@ -17,6 +17,40 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.files import File
+from PIL import Image
+
+MONTHS = {m: i + 1 for i, m in enumerate([
+    "january", "february", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+])}
+
+
+def parse_made_on(text):
+    """"November 2025" -> a real date, for sorting by newest.
+
+    The written date is free text and always will be: it is there to be
+    read. This reads what it can and gives up quietly on the rest, since
+    a piece with an unreadable date should still load.
+    """
+    import datetime
+    import re
+
+    if not text:
+        return None
+    s = str(text).strip().lower().replace(",", "")
+    m = re.match(r"^(\d{1,2})\s+([a-z]+)\s+(\d{4})$", s)       # 18 June 2025
+    if m and m.group(2) in MONTHS:
+        try:
+            return datetime.date(int(m.group(3)), MONTHS[m.group(2)], int(m.group(1)))
+        except ValueError:
+            return None
+    m = re.match(r"^([a-z]+)\s+(\d{4})$", s)                    # June 2025
+    if m and m.group(1) in MONTHS:
+        return datetime.date(int(m.group(2)), MONTHS[m.group(1)], 1)
+    m = re.match(r"^(\d{4})$", s)                                # 2025
+    if m:
+        return datetime.date(int(m.group(1)), 1, 1)
+    return None
 
 from gallery import thumbs
 from django.core.management.base import BaseCommand
@@ -44,6 +78,8 @@ def _works():
             slug=p["slug"], file=p["file"], section=p["section"], title=p["title"],
             medium=p["medium"], date=p["date"], alt=p["alt"], desc=p["desc"],
             portrait=bool(p.get("portrait", False)),
+            character=p.get("character", ""),
+            universe=p.get("universe", "original"),
         ))
     return out
 
@@ -89,6 +125,17 @@ class Command(BaseCommand):
             art.date_display = w["date"]
             art.alt_text = w["alt"]
             art.description = w["desc"]
+            # Measured from the file, so the grid can group drawings of a
+            # similar shape. Done here rather than in the template: the
+            # static export must not open 83 images per page render.
+            try:
+                with Image.open(path) as im:
+                    art.aspect = round(im.width / im.height, 4)
+            except Exception:
+                art.aspect = 1.0
+            art.character = w.get("character", "")
+            art.universe = w.get("universe", "original")
+            art.made_on = parse_made_on(w.get("date"))
             art.is_portrait = w.get("portrait", False)
             art.order = i
             art.is_published = True
