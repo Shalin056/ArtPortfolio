@@ -71,6 +71,7 @@ class Command(BaseCommand):
         self._write_sitemap(out, pages)
 
         self._write_headers(out, html)
+        self._write_routes(out)
         self._copy_studio(out)
 
         static_files = self._copy(Path(settings.STATIC_ROOT), out / "static")
@@ -162,6 +163,31 @@ class Command(BaseCommand):
                 shutil.copy2(f, dst / f.name)
                 n += 1
             self.stdout.write(f"  studio shipped, {n} content file(s) published")
+
+    def _write_routes(self, out):
+        """Which paths are allowed to wake the worker.
+
+        _worker.js runs in what Cloudflare calls advanced mode, where the
+        worker "assumes full control of all incoming HTTP requests". That
+        is true of every stylesheet and every drawing, not just the API:
+        each one woke the worker, which passed it straight to the static
+        files and in doing so spent one of the 100,000 free requests a
+        day. A visit costs 13 requests before scrolling and about 30
+        after, which put the ceiling somewhere near a few thousand
+        visitors a day - and because the worker serves everything, going
+        over would have taken the drawings down with the comments.
+
+        Static requests are free and unlimited again as soon as they stop
+        invoking a function, so this names the only paths that need one.
+        Anything not listed is served straight from the edge.
+        """
+        import json as _json
+
+        (out / "_routes.json").write_text(
+            _json.dumps({"version": 1, "include": ["/api/*"], "exclude": []}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        self.stdout.write("  _routes.json written (the worker runs on /api/* only)")
 
     def _write_headers(self, out, html):
         """Security headers for the host to send with every response.

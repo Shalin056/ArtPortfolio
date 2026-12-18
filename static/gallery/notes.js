@@ -61,17 +61,50 @@
     status.className = 'note-status' + (kind ? ' is-' + kind : '');
   }
 
+  let ticketAt = 0;
   function getTicket() {
     ticket = null;
     return fetch('/api/note-ticket')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         ticket = (d && d.ticket) || null;
+        ticketAt = Date.now();
         ticketFailed = !ticket;
       })
       .catch(() => { ticketFailed = true; });
   }
-  getTicket();
+
+  /* Asked for when somebody starts writing, not when the page loads.
+
+     Every visitor used to fetch one, which meant every visitor woke the
+     worker and spent a request from the daily free allowance, almost
+     always to pay for a comment that was never written. Waiting for the
+     first keystroke costs a reader nothing.
+
+     A ticket has to be at least three seconds old to be accepted: that
+     is the whole point of it, to make a script wait. Fetching it at the
+     first keystroke rather than on load means a fast typist with a
+     short comment could now reach Send before those three seconds are
+     up, which could not happen when the ticket was already a page-load
+     old. Sending waits out the remainder instead of failing. */
+  let ticketAsked = false;
+  function primeTicket(){
+    if(ticketAsked) return;
+    ticketAsked = true;
+    /* A failed fetch must not latch. Otherwise one blocked or dropped
+       request would leave this browser unable to comment for as long as
+       the page stayed open. */
+    getTicket().then(() => { if(!ticket) ticketAsked = false; });
+  }
+  document.addEventListener('focusin', (e) => {
+    const t = e.target;
+    if(t && t.closest && t.closest('#noteForm')) primeTicket();
+  });
+  /* A tap on a phone does not always land as focus first. */
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    if(t && t.closest && t.closest('#noteForm')) primeTicket();
+  }, { passive: true });
 
   /* ---- the keys to your own comments ----------------------------- */
 
@@ -340,6 +373,12 @@
     const message = (data.get('message') || '').toString().trim();
     if (message.length < 2) { say('Write something first.', 'bad'); return; }
     if (!ticket) {
+      // Ask for one now, so that "try again" is true rather than a
+      // sentence that leads nowhere: the ticket is only fetched when
+      // somebody starts writing, and a path that skipped that - a
+      // pasted comment, an odd browser - would otherwise be stuck here
+      // for good.
+      primeTicket();
       // Two different situations, and telling them apart matters: one is
       // worth waiting a second for, the other never resolves.
       say(ticketFailed
@@ -351,6 +390,13 @@
     button.disabled = true;
     say('Sending...');
     try {
+      /* The server refuses a ticket younger than three seconds. Waiting
+         out whatever is left is better than handing back an error for
+         having typed quickly. The clock here starts when the ticket
+         arrived, which is a little after the server stamped it, so this
+         waits slightly longer than it strictly must. */
+      const young = 3200 - (Date.now() - ticketAt);
+      if (young > 0) await new Promise((r) => setTimeout(r, young));
       const res = await fetch('/api/note', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
