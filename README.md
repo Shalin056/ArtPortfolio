@@ -601,7 +601,8 @@ Checked November 2026; these change, so confirm before relying on them.
   downloads around 11 MB of that. Every push to `main` spends one of
   the 500 builds, so batch small edits rather than pushing each one.
   Notes left by visitors do not, because `comments/**` is ignored by
-  the workflow.
+  the workflow. Static requests are unlimited only while they do not
+  invoke a function, which is not automatic here: see below.
 - **Neon:** no expiry, 1 GB storage per project, 100 compute-hours a
   month, suspends rather than bills when exceeded. Compute sleeps after
   5 minutes idle.
@@ -612,6 +613,54 @@ Checked November 2026; these change, so confirm before relying on them.
   seconds to wake. No persistent disk. Render's docs say not to use
   free instances for production, which is the other reason the public
   site is not on it.
+
+### What happens when the site gets busy
+
+The drawings themselves have no ceiling worth worrying about. They are
+static files on Cloudflare's edge: ten million people would be served
+by hundreds of machines in different cities, none of which does any
+thinking, and bandwidth on static assets is not metered. Nothing in
+that path can fall over under load, which is the main reason the site
+is exported to flat files instead of run as a Django server.
+
+The worker is the part with a limit, and it had a trap in it.
+
+`_worker.js` runs in what Cloudflare calls advanced mode, where - in
+their words - the function "will assume full control of all incoming
+HTTP requests to your domain". That means every request, not just the
+API: every stylesheet, every thumbnail, every drawing. Each one woke
+the worker, which handed it straight back to the static files and spent
+one of the 100,000 free requests a day in the process. The pricing page
+is explicit that a request is only free when it does **not** invoke a
+function, so none of this site's requests qualified.
+
+Arriving at the home page costs 13 requests before you scroll and
+around 30 once you do, which put the real ceiling somewhere near a few
+thousand visitors a day. Worse, the failure would not have been
+confined to comments: because the worker served everything, exhausting
+the allowance would have taken the drawings down too.
+
+`dist/_routes.json`, written by `export_static`, fixes it by naming
+`/api/*` as the only paths that need a function. Everything else is
+served from the edge again, free and unmetered. All eight endpoints the
+site calls live under `/api/`, so one rule covers them; the studio's
+`content/*.json` are ordinary static files and need nothing.
+
+The comment ticket was the other per-visit cost. Every reader used to
+fetch one on page load, almost always paying for a comment that was
+never written. It now waits for the first keystroke, so a visitor who
+only looks costs nothing at all.
+
+Two things are worth knowing if this ever matters:
+
+- In the Cloudflare dashboard, under **Settings > Runtime**, there is a
+  **fail open / closed** choice. Fail open keeps serving static files
+  when the function allowance runs out; fail closed returns an error
+  page instead. Fail open is the right answer here - comments stopping
+  is survivable, the drawings going dark is not.
+- Comments write through the GitHub API, which allows 5,000 requests an
+  hour. Under a flood, comments would start failing while the drawings
+  kept serving, which is the right way round.
 
 ## Adding new artwork
 
