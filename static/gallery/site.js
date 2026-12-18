@@ -667,7 +667,12 @@ function closeLightbox(){
 }
 
 window.addEventListener('popstate', (e) => {
+  /* A plain link to #about fires popstate too. Without this guard the
+     handler below treated that as "the drawing was closed" and scrolled
+     to a position that was never recorded - which is zero, the top of
+     the page - so the menu links went nowhere. */
   const slug = e.state && e.state.slug;
+  if(!slug && !lightbox.classList.contains('open')) return;
   if(slug){
     const w = WORKS.find(x => x.slug === slug);
     if(w){
@@ -883,9 +888,30 @@ applyState(false);
      Built from mask-size and mask-position, both plain lengths, which
      every browser interpolates smoothly. Animating the gradient itself
      is far less reliable. */
-  const FEATHER = 'radial-gradient(closest-side, #000 0%, #000 34%,' +
-                  ' rgba(0,0,0,.84) 54%, rgba(0,0,0,.5) 72%,' +
-                  ' rgba(0,0,0,.18) 87%, rgba(0,0,0,0) 100%)';
+  /* How wide the soft edge is, in pixels, measured against the screen
+     rather than against the distance to the far corner.
+
+     Sizing it from the reach looked right on a laptop and wrong on a
+     phone: the far corner of a tall screen is a long way from a button
+     in the top bar, so the blur came out wider than the whole viewport
+     and the light seemed to arrive from everywhere at once, with no
+     sense of having come from the button. Tying the band to the screen
+     keeps it the same softness on any size. */
+  function featherFor(reach){
+    const band = Math.max(130, Math.min(520, Math.min(innerWidth, innerHeight) * 0.5));
+    const R = reach + band;                 // solid middle still clears the corner
+    const solid = (reach / R) * 100;
+    const rest = 100 - solid;
+    const at = (f) => (solid + rest * f).toFixed(1);
+    return {
+      image: 'radial-gradient(closest-side, #000 0%, #000 ' + solid.toFixed(1) + '%,' +
+             ' rgba(0,0,0,.8) ' + at(0.3) + '%,' +
+             ' rgba(0,0,0,.45) ' + at(0.58) + '%,' +
+             ' rgba(0,0,0,.16) ' + at(0.8) + '%,' +
+             ' rgba(0,0,0,0) 100%)',
+      size: R * 2,
+    };
+  }
 
   const SWEEP_TO_LIGHT = 1850;
   const SWEEP_TO_DARK  = 1850;
@@ -893,22 +919,21 @@ applyState(false);
   // a long time at the end, so neither end of the sweep snaps.
   const SWEEP_EASE = 'cubic-bezier(.34,.07,.2,1)';
 
-  /* Wide enough that the solid middle still clears the furthest corner
-     once the soft band is hanging off the edges. */
-  const spread = (reach) => reach / 0.34 * 2;
+
 
   function maskFrames(x, y, reach, outward){
-    const big = spread(reach);
+    const f = featherFor(reach);
+    const big = f.size;
     const at = (d) => (x - d / 2) + 'px ' + (y - d / 2) + 'px';
     const shut = { maskSize: '0px 0px',  maskPosition: at(0),
                    WebkitMaskSize: '0px 0px', WebkitMaskPosition: at(0) };
     const open = { maskSize: big + 'px ' + big + 'px', maskPosition: at(big),
                    WebkitMaskSize: big + 'px ' + big + 'px', WebkitMaskPosition: at(big) };
     const frames = outward ? [shut, open] : [open, shut];
-    return frames.map(f => Object.assign({
-      maskImage: FEATHER, WebkitMaskImage: FEATHER,
+    return frames.map(fr => Object.assign({
+      maskImage: f.image, WebkitMaskImage: f.image,
       maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat',
-    }, f));
+    }, fr));
   }
 
   /* Browsers without view transitions get the same gesture built by
@@ -986,4 +1011,32 @@ applyState(false);
   });
 
   label();
+})();
+
+/* Gliding to a section is pleasant across a screen or two and silly
+   across a gallery: About sits some thirty thousand pixels down, so the
+   smooth scroll took several seconds of blurred drawings to arrive, and
+   on a phone it has to decode every lazy image it passes on the way.
+   A long jump goes straight there; a short one still glides.
+
+   This leaves the browser to do the navigating - it only borrows the
+   scrolling style for one frame - so the address, the history entry and
+   the room left for the header all behave as they already did. */
+(function(){
+  const root = document.documentElement;
+  const FAR = () => window.innerHeight * 4;
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href^="#"]');
+    if(!link) return;
+    const id = link.getAttribute('href').slice(1);
+    if(!id) return;
+    const target = document.getElementById(id);
+    if(!target) return;
+    if(Math.abs(target.getBoundingClientRect().top) < FAR()) return;
+    const had = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      root.style.scrollBehavior = had;
+    }));
+  }, true);
 })();

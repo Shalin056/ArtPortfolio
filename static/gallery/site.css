@@ -1140,3 +1140,12 @@ footer{background:var(--paper);padding:64px 0 40px;}
    anything away, so it should not look like the rows that do. */
 .filter-row-sort{margin-top:4px;}
 .filter-row-sort .filter-btn{font-size:13px;padding:7px 14px;}
+
+/* The header stays on screen, so a section jumped to from the menu would
+   otherwise arrive with its heading tucked underneath it. This stops the
+   page a header's height short. It is generous on a phone because the
+   header there is two rows deep. */
+#work, #about, #contact{scroll-margin-top:118px;}
+@media (max-width:760px){
+  #work, #about, #contact{scroll-margin-top:140px;}
+}
