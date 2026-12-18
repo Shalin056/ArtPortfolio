@@ -3,11 +3,16 @@
     "id": "e5df915992c61f5243",
     "owner": "810824df101656e459a2f6675d4c6e141c448fd5880327ea1e7e0956f76c50cd",
     "name": "anonymous",
-    "message": "Checking the traffic fix. This one gets deleted.",
+    "message": "Edited live to prove the worker is still reachable.",
     "date": "18/12/26",
     "time": "14:50",
     "at": "2026-12-18T22:50:57.127Z",
     "country": "US",
-    "hidden": false
+    "hidden": false,
+    "edited": {
+      "date": "18/12/26",
+      "time": "14:51",
+      "at": "2026-12-18T22:51:26.610Z"
+    }
   }
 ]
