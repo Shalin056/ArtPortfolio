@@ -53,12 +53,65 @@
   const list = document.getElementById('noteList');
   const button = form.querySelector('.note-send');
   const slugField = form.querySelector('[name=slug]');
+  const messageField = form.querySelector('[name=message]');
   let ticket = null;
   let ticketFailed = false;
 
   function say(text, kind) {
     status.textContent = text;
     status.className = 'note-status' + (kind ? ' is-' + kind : '');
+  }
+
+  /* ---- the same rules the worker keeps ---------------------------
+
+     These are here so somebody learns about the limit while they are
+     writing rather than after pressing Send. They decide nothing: the
+     worker runs its own copy, because a note can be posted straight at
+     the endpoint without this page being involved at all. If the two
+     ever disagree, the worker wins and the writer sees its wording. */
+
+  const MAX_CHARS = 2000;
+  const MAX_WORDS = 300;
+  const MAX_WORD_LEN = 45;
+  const LINK_RE = new RegExp(
+    "(?:[a-z][a-z0-9+.-]*://)" +
+    "|(?:\\bwww\\d{0,3}\\.)" +
+    "|(?:\\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.(?:com|net|org|io|co|uk|de|ru|cn|in|br|info|biz|xyz|top|club|online|site|shop|store|live|icu|vip|cc|tk|ml|ga|cf|gq|pw|link|click|buzz|fit|men|loan|work|date|win|stream|download|bid|trade|party|review|science|space|website|press|host|fun|life|world|today|email|app|dev|me|tv|ly|gl|gd|to)\\b)" +
+    "|(?:[\(\[\{]\s*dot\s*[\)\]\}])",
+    "i"
+  );
+
+  const wordsIn = (text) => text.trim().split(/\s+/).filter(Boolean);
+
+  function noteTrouble(message) {
+    if (message.length < 2) return 'Write something first.';
+    if (message.length > MAX_CHARS) return 'That note is too long.';
+    const w = wordsIn(message);
+    if (w.length > MAX_WORDS) return 'That is ' + w.length + ' words; please keep it under ' + MAX_WORDS + '.';
+    if (LINK_RE.test(message)) return 'Please leave links out of a note.';
+    if (w.some((one) => one.length > MAX_WORD_LEN)) return 'That does not look like writing.';
+    if (/(.)\1{14,}/u.test(message)) return 'That does not look like writing.';
+    if (!/\p{L}/u.test(message)) return 'Please write something in words.';
+    return null;
+  }
+
+  /* The count only speaks up near the limit. A counter sitting at
+     "300 words left" from the first keystroke reads as a demand for
+     300 words, which is the opposite of what it is for. */
+  const counter = document.getElementById('noteCount');
+  function showCount(){
+    if(!counter) return;
+    const n = wordsIn((messageField && messageField.value) || '').length;
+    if(n > MAX_WORDS){
+      counter.textContent = (n - MAX_WORDS) + ' words over the limit';
+      counter.className = 'note-count is-over';
+    } else if(n > MAX_WORDS - 60){
+      counter.textContent = (MAX_WORDS - n) + ' words left';
+      counter.className = 'note-count is-near';
+    } else {
+      counter.textContent = '';
+      counter.className = 'note-count';
+    }
   }
 
   let ticketAt = 0;
@@ -100,6 +153,7 @@
     const t = e.target;
     if(t && t.closest && t.closest('#noteForm')) primeTicket();
   });
+  if(messageField) messageField.addEventListener('input', showCount);
   /* A tap on a phone does not always land as focus first. */
   document.addEventListener('pointerdown', (e) => {
     const t = e.target;
@@ -237,7 +291,8 @@
 
     save.addEventListener('click', async () => {
       const message = area.value.trim();
-      if (message.length < 2) { note.textContent = 'Write something first.'; return; }
+      const bad = noteTrouble(message);
+      if (bad) { note.textContent = bad; return; }
       if (message === n.message) { close(); return; }
       save.disabled = true;
       note.textContent = 'Saving...';
@@ -371,7 +426,8 @@
     const data = new FormData(form);
     const slug = (data.get('slug') || '').toString();
     const message = (data.get('message') || '').toString().trim();
-    if (message.length < 2) { say('Write something first.', 'bad'); return; }
+    const trouble = noteTrouble(message);
+    if (trouble) { say(trouble, 'bad'); return; }
     if (!ticket) {
       // Ask for one now, so that "try again" is true rather than a
       // sentence that leads nowhere: the ticket is only fetched when
@@ -411,6 +467,7 @@
       const body = await res.json().catch(() => ({}));
       if (res.ok && body.ok) {
         form.reset();
+        showCount();
         // reset() restores every field to its markup default, the hidden
         // slug included, so it has to be put back afterwards.
         slugField.value = slug;

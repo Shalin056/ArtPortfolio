@@ -15,3 +15,6 @@ api key*.png
 *secret*
 *credentials*
 *.pem
+
+# Wrangler keeps its local state here when the worker is run offline.
+.wrangler/

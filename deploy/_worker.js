@@ -173,7 +173,82 @@ const NOTE_TICKET_MIN_MS = 3000;
 const NOTE_TICKET_MAX_MS = 2 * 3600 * 1000;
 const NOTE_MAX_PER_PIECE = 200;
 const NOTE_MAX_CHARS = 2000;
-const NOTE_MAX_NAME = 80;
+const NOTE_MAX_NAME = 40;
+const NOTE_MAX_WORDS = 300;
+const NOTE_MAX_NAME_WORDS = 5;
+const NOTE_MAX_WORD_LEN = 45;
+
+/* ---- keeping notes readable -------------------------------------
+
+   The signed ticket and the honeypot stop a script that posts blindly.
+   They do nothing about a person pasting a wall of links, which is what
+   comment spam actually is. These checks are the second half of that,
+   and they run on the worker because anything in the browser is a
+   suggestion: a note can be posted straight at the endpoint.
+
+   The bar is deliberately low. A stranger praising a drawing should
+   never trip over it, so the rules only catch things no genuine comment
+   does: links, a word longer than any real word, one character held
+   down, and text with no letters in it at all. */
+
+// Invisible characters: control codes, zero-width spaces, and the
+// direction overrides that let text render as something other than what
+// is stored.
+const INVISIBLE_RE =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]/gu;
+
+// A link in any of the shapes spam uses: a scheme, a www, a bare
+// domain, or "example (dot) com". Bracketed only - a bare " dot " would
+// catch "the dot over the i".
+const LINK_RE = new RegExp(
+  "(?:[a-z][a-z0-9+.-]*://)" +
+  "|(?:\\bwww\\d{0,3}\\.)" +
+  "|(?:\\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.(?:com|net|org|io|co|uk|de|ru|cn|in|br|info|biz|xyz|top|club|online|site|shop|store|live|icu|vip|cc|tk|ml|ga|cf|gq|pw|link|click|buzz|fit|men|loan|work|date|win|stream|download|bid|trade|party|review|science|space|website|press|host|fun|life|world|today|email|app|dev|me|tv|ly|gl|gd|to)\\b)" +
+  "|(?:[\\(\\[\\{]\\s*dot\\s*[\\)\\]\\}])",
+  "i"
+);
+
+function tidy(text) {
+  return String(text)
+    .normalize("NFC")
+    .replace(INVISIBLE_RE, "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n]{3,}/g, " ")   // runs of spaces, but not newlines
+    .replace(/\n{3,}/g, "\n\n")     // at most one blank line
+    .trim();
+}
+
+const words = (text) => text.split(/\s+/).filter(Boolean);
+
+// Returns an error to show the writer, or null when the note is fine.
+function noteTrouble(message) {
+  if (message.length < 2) return "write something first";
+  if (message.length > NOTE_MAX_CHARS) return "that note is too long";
+  const w = words(message);
+  if (w.length > NOTE_MAX_WORDS) {
+    return `that note is ${w.length} words; please keep it under ${NOTE_MAX_WORDS}`;
+  }
+  if (LINK_RE.test(message)) return "please leave links out of a note";
+  if (w.some((one) => one.length > NOTE_MAX_WORD_LEN)) return "that does not look like writing";
+  if (/(.)\1{14,}/u.test(message)) return "that does not look like writing";
+  if (!/\p{L}/u.test(message)) return "please write something in words";
+  return null;
+}
+
+// Names are optional, so an unusable one is emptied rather than refused:
+// nobody should lose what they wrote over the name box.
+const NAME_OK_RE = /^[\p{L}\p{M}\p{N} .,'\u2019-]+$/u;
+
+function cleanName(raw) {
+  const name = tidy(raw).slice(0, NOTE_MAX_NAME);
+  if (!name) return "";
+  if (LINK_RE.test(name)) return "";
+  if (!NAME_OK_RE.test(name)) return "";
+  if (!/\p{L}/u.test(name)) return "";
+  if (words(name).length > NOTE_MAX_NAME_WORDS) return "";
+  if (/(.)\1{9,}/u.test(name)) return "";
+  return name;
+}
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
 async function mintNoteTicket(env) {
@@ -395,10 +470,10 @@ export default {
       const slug = typeof body.slug === "string" ? body.slug : "";
       if (!SLUG_RE.test(slug)) return json({ error: "unknown drawing" }, 400);
 
-      const message = (typeof body.message === "string" ? body.message : "").trim();
-      if (message.length < 2) return json({ error: "write something first" }, 400);
-      if (message.length > NOTE_MAX_CHARS) return json({ error: "that note is too long" }, 413);
-      const name = (typeof body.name === "string" ? body.name : "").trim().slice(0, NOTE_MAX_NAME);
+      const message = tidy(typeof body.message === "string" ? body.message : "");
+      const trouble = noteTrouble(message);
+      if (trouble) return json({ error: trouble }, trouble === "that note is too long" ? 413 : 400);
+      const name = cleanName(typeof body.name === "string" ? body.name : "");
 
       const path = `comments/${slug}.json`;
       let notes;
@@ -475,9 +550,9 @@ export default {
       // same reason.
       let message = "";
       if (!removing) {
-        message = (typeof body.message === "string" ? body.message : "").trim();
-        if (message.length < 2) return json({ error: "write something first" }, 400);
-        if (message.length > NOTE_MAX_CHARS) return json({ error: "that note is too long" }, 413);
+        message = tidy(typeof body.message === "string" ? body.message : "");
+        const trouble = noteTrouble(message);
+        if (trouble) return json({ error: trouble }, trouble === "that note is too long" ? 413 : 400);
       }
 
       const path = `comments/${slug}.json`;

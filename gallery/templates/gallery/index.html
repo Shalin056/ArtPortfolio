@@ -280,12 +280,13 @@
           <input type="hidden" name="slug" value="">
           <label class="note-field">
             <span>Your name <em>(optional)</em></span>
-            <input type="text" name="name" maxlength="80" autocomplete="name">
+            <input type="text" name="name" maxlength="40" autocomplete="name">
           </label>
           <label class="note-field">
             <span>Comment</span>
             <textarea name="message" rows="3" maxlength="2000" required></textarea>
           </label>
+          <p class="note-count" id="noteCount" aria-live="polite"></p>
           <div class="note-hp" aria-hidden="true">
             <label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
           </div>

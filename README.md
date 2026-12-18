@@ -391,6 +391,70 @@ Notes:
   `http://127.0.0.1:8042/admin/` to add or edit pieces through the
   browser instead of editing `load_portfolio.py`.
 
+### Testing the worker without spending a deploy
+
+`python manage.py runserver` does not run `_worker.js` at all, and a
+plain static server does not either, so for a long time the only way to
+try a change to comments was to push and watch. That is a build from
+the 500 a month for every typo.
+
+Wrangler runs the real worker locally instead:
+
+```powershell
+npx wrangler pages dev dist --port 8788 --binding STUDIO_COOKIE_SECRET=local-test-only STUDIO_PASS_HASH=dummy GITHUB_TOKEN=dummy GITHUB_REPO=Shalin056/ArtPortfolio
+```
+
+Build `dist` first with `python manage.py export_static`. What runs at
+`http://127.0.0.1:8788` is the same worker Cloudflare runs: the same
+code, the same `_routes.json`, real HMAC tickets, real signatures.
+`/api/nonsense` answers with the worker's own JSON, and static paths are
+served without it.
+
+The dummy `GITHUB_TOKEN` is the point, not a shortcut. Every check the
+worker makes runs before it reads anything from GitHub, so a note that
+is going to be refused is refused locally with the real message, while
+a note that passes gets as far as the read and stops there with `could
+not read the notes`. That error means **accepted** - it is how you tell
+a passing case from a failing one without a token that can write to the
+repository. Nothing local can touch the real comments.
+
+The validators can also be called on their own, with no server at all,
+by importing everything above `export default` from `_worker.js` as a
+module. That is the quickest way to check a regex against a list of
+names or messages.
+
+### What a note has to look like
+
+The signed ticket and the honeypot stop a script posting blindly.
+Neither does anything about a person pasting a wall of links, which is
+what comment spam actually is. So the worker also checks, in
+`noteTrouble` and `cleanName`:
+
+- **No links.** Schemes, `www.`, bare domains on a known suffix, and
+  `example (dot) com`. Bracketed only: a bare " dot " would catch "the
+  dot over the i".
+- **At most 300 words**, and 2000 characters as before.
+- **No word longer than 45 characters**, which is past any real word
+  and catches a pasted blob.
+- **No character held down** fifteen times or more.
+- **Some letters somewhere**, so a wall of punctuation is refused.
+- Invisible characters are stripped rather than refused: zero-width
+  spaces and the direction overrides that let text display as something
+  other than what is stored.
+
+A name is optional, so a bad one is emptied instead of refusing the
+note - nobody should lose what they wrote over the name box. Names
+allow letters, marks, digits, spaces and `. , ' -` in any script, so
+`Søren Kjær`, `Jean-Luc O'Brien` and `李雷` are all kept, up to 40
+characters and five words.
+
+The browser runs the same rules so the writer finds out while they are
+typing, and a word count appears once they are within sixty words of
+the limit. None of that decides anything: a note can be posted straight
+at the endpoint without the page being involved, so the worker keeps
+its own copy and its wording wins. The browser copy does save the
+request, though - a refused note never leaves the page.
+
 ## The studio: editing the site from the site
 
 `/studio` is a private editor. It changes page text, every piece's title,
