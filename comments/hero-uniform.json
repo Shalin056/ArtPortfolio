@@ -1,18 +1,1 @@
-[
-  {
-    "id": "1b53b379de681d8c4c",
-    "owner": "985af9923759710b0debe3c41e9f6553c8d9d35f07030201de5a16e22d2d0c42",
-    "name": "Test",
-    "message": "Edited: checking that changing a comment works too.",
-    "date": "17/12/26",
-    "time": "20:52",
-    "at": "2026-12-18T04:52:25.823Z",
-    "country": "US",
-    "hidden": false,
-    "edited": {
-      "date": "17/12/26",
-      "time": "20:53",
-      "at": "2026-12-18T04:53:04.465Z"
-    }
-  }
-]
+[]
