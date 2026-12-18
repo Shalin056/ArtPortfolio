@@ -57,63 +57,63 @@
   "features": {
     "banners": {
       "design": {
-        "file": "design.jpg",
+        "file": "design.webp",
         "alt": "Ink design sheet of a knight with the helmet, shoulder plates, neck piece and body armour drawn separately and labelled"
       },
       "studies": {
-        "file": "studies.jpg",
+        "file": "studies.webp",
         "alt": "Sketchbook page of two dozen graphite head studies, masked and unmasked, across different ages and builds"
       },
       "rendered": {
-        "file": "rendered.jpg",
+        "file": "rendered.webp",
         "alt": "Graphite drawing of a heavily armoured figure seated on a stone throne, flanked by guards"
       },
       "graphite": {
-        "file": "graphite.jpg",
+        "file": "graphite.webp",
         "alt": "Graphite portrait of Christopher Reeve as Superman, rendered in smooth pencil from the hair down to the chest emblem"
       },
       "ink": {
-        "file": "ink.jpg",
+        "file": "ink.webp",
         "alt": "Ink study of a lion standing in profile, the mane built in dense hatching"
       },
       "colour": {
-        "file": "colour.jpg",
+        "file": "colour.webp",
         "alt": "Colour drawing of four costumed figures in blue standing together, one of them rocky and orange"
       }
     },
     "hero_reel": [
       {
-        "file": "hero1.jpg",
+        "file": "hero1.webp",
         "alt": "Graphite portrait of a masked soldier in a winged helm, the suit scaled and panelled below",
         "medium": "Graphite",
         "date": "March 2024"
       },
       {
-        "file": "hero2.jpg",
+        "file": "hero2.webp",
         "alt": "Graphite drawing of a clawed figure lunging forward, blades catching the light",
         "medium": "Graphite",
         "date": "June 2024"
       },
       {
-        "file": "hero3.jpg",
+        "file": "hero3.webp",
         "alt": "Inked acrobatic figure crouched mid-turn, tail curling behind, holding a curved sword",
         "medium": "Ink",
         "date": "February 2026"
       },
       {
-        "file": "hero4.jpg",
+        "file": "hero4.webp",
         "alt": "Painted figure of an armoured woman in red and blue leaning on a stone ledge",
         "medium": "Coloured pencil",
         "date": "November 2025"
       },
       {
-        "file": "hero5.jpg",
+        "file": "hero5.webp",
         "alt": "Ink lineup of five creature designs standing together at one scale",
         "medium": "Ink",
         "date": "March 2026"
       },
       {
-        "file": "hero6.jpg",
+        "file": "hero6.webp",
         "alt": "Graphite likeness of a caped figure facing the viewer, chest emblem catching the light",
         "medium": "Graphite",
         "date": "March 2024"

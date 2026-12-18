@@ -39,37 +39,37 @@ class ArtworkViewSet(viewsets.ReadOnlyModelViewSet):
 FEATURE_DIR = "/media/feature/"
 
 BANNERS = {
-    "design": ("design.jpg",
+    "design": ("design.webp",
                "Ink design sheet of a knight with the helmet, shoulder plates, neck piece "
                "and body armour drawn separately and labelled"),
-    "studies": ("studies.jpg",
+    "studies": ("studies.webp",
                 "Sketchbook page of two dozen graphite head studies, masked and unmasked, "
                 "across different ages and builds"),
-    "rendered": ("rendered.jpg",
+    "rendered": ("rendered.webp",
                  "Graphite drawing of a heavily armoured figure seated on a stone throne, "
                  "flanked by guards"),
-    "graphite": ("graphite.jpg",
+    "graphite": ("graphite.webp",
                  "Graphite portrait split down the centre: one half an open face, the other "
                  "the same head inside a cowl"),
-    "ink": ("ink.jpg",
+    "ink": ("ink.webp",
             "Ink study of a lion standing in profile, the mane built in dense hatching"),
-    "colour": ("colour.jpg",
+    "colour": ("colour.webp",
                "Colour drawing of four costumed figures in blue standing together, one of them "
                "rocky and orange"),
 }
 
 HERO_REEL = [
-    ("hero1.jpg", "Graphite portrait of a masked soldier in a winged helm, the suit scaled "
+    ("hero1.webp", "Graphite portrait of a masked soldier in a winged helm, the suit scaled "
                   "and panelled below", "Graphite", "March 2024"),
-    ("hero2.jpg", "Graphite drawing of a clawed figure lunging forward, blades catching the light",
+    ("hero2.webp", "Graphite drawing of a clawed figure lunging forward, blades catching the light",
                   "Graphite", "June 2024"),
-    ("hero3.jpg", "Inked acrobatic figure crouched mid-turn, tail curling behind, holding a "
+    ("hero3.webp", "Inked acrobatic figure crouched mid-turn, tail curling behind, holding a "
                   "curved sword", "Ink", "February 2026"),
-    ("hero4.jpg", "Painted figure of an armoured woman in red and blue leaning on a stone "
+    ("hero4.webp", "Painted figure of an armoured woman in red and blue leaning on a stone "
                   "ledge", "Coloured pencil", "November 2025"),
-    ("hero5.jpg", "Ink lineup of five creature designs standing together at one scale",
+    ("hero5.webp", "Ink lineup of five creature designs standing together at one scale",
                   "Ink", "March 2026"),
-    ("hero6.jpg", "Graphite likeness of a caped figure facing the viewer, chest emblem catching "
+    ("hero6.webp", "Graphite likeness of a caped figure facing the viewer, chest emblem catching "
                   "the light", "Graphite", "March 2024"),
 ]
 
