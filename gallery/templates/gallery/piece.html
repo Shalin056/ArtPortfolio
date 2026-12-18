@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" href="{% static 'gallery/logo-light.png' %}">
+<link rel="icon" type="image/png" href="{% static 'gallery/favicon.png' %}">
 <link rel="stylesheet" href="{% static 'gallery/site.css' %}">
 <script>
   /* Same guard as the gallery: set the theme before anything paints, or a
@@ -62,10 +62,7 @@
        and the dark mark visible at full size.
     {% endcomment %}
     <a class="logo" href="/" aria-label="Shalin Bhavsar, back to all the work">
-      <img class="logo-mark logo-light" src="{% static 'gallery/logo-light.png' %}"
-           alt="" width="192" height="188">
-      <img class="logo-mark logo-dark" src="{% static 'gallery/logo-dark.png' %}"
-           alt="" width="192" height="188">
+      <span class="logo-mark" aria-hidden="true"></span>
       <span class="logo-name">Shalin <span>Bhavsar</span></span>
     </a>
     <div class="navlinks">

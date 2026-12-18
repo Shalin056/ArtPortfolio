@@ -144,20 +144,25 @@ nav{
   display:inline-flex;align-items:center;gap:clamp(8px,0.9vw,12px);
   font-size:clamp(20px,1.9vw,26px);font-weight:600;min-width:0;
 }
-/* Two marks, one per theme: each JPEG arrived with a flat background
-   baked in, so both were cut to transparency first.
-   Swapped the same way as the theme
-   button's own icons, so all three states are covered: an explicit
-   choice, and the system default that sets no attribute at all. */
+/* One mark per theme: each JPEG arrived with a flat background baked
+   in, so both were cut to transparency first. Swapped the same way as
+   the theme button's own icons, so all three states are covered: an
+   explicit choice, and the system default that sets no attribute.
+
+   It is a background rather than two <img> tags because hiding an image
+   with display:none does not stop the browser fetching it: both marks
+   came down on every visit, and only one of them was ever on screen.
+   A background image is only fetched when a rule that uses it matches,
+   so the other is fetched if and when the theme is switched to. */
 .logo .logo-mark{
-  height:clamp(34px,3.2vw,46px);width:auto;flex:none;display:block;
+  height:clamp(34px,3.2vw,46px);
+  aspect-ratio:256/249;
+  flex:none;display:block;
+  background:url("logo-light.webp") center/contain no-repeat;
 }
-.logo .logo-dark{display:none;}
-:root[data-theme="dark"] .logo .logo-dark{display:block;}
-:root[data-theme="dark"] .logo .logo-light{display:none;}
+:root[data-theme="dark"] .logo .logo-mark{background-image:url("logo-dark.webp");}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .logo .logo-dark{display:block;}
-  :root:not([data-theme="light"]) .logo .logo-light{display:none;}
+  :root:not([data-theme="light"]) .logo .logo-mark{background-image:url("logo-dark.webp");}
 }
 .logo-name{white-space:nowrap;font-family:var(--font-display);font-size:1.3em;font-weight:700;}
 .logo .logo-name span{color:var(--ink);}
@@ -1148,4 +1153,35 @@ footer{background:var(--paper);padding:64px 0 40px;}
 #work, #about, #contact{scroll-margin-top:118px;}
 @media (max-width:760px){
   #work, #about, #contact{scroll-margin-top:140px;}
+}
+
+/* The way from a section's three drawings through to all of it. */
+.section-more{
+  display:block; margin:4px auto 38px; padding:11px 26px;
+  font-family:var(--font-mono); font-size:12.5px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--text-mute);
+  background:transparent; border:1px solid var(--line); border-radius:22px;
+  cursor:pointer; transition:color .18s, border-color .18s, background .18s;
+}
+.section-more:hover{ color:var(--text); border-color:var(--accent); background:var(--accent-soft); }
+.section-more:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+
+/* ---- making the drawings awkward to walk off with ------------------
+   This discourages the casual save: the right-click "Save image as",
+   the drag onto the desktop, the long-press menu on a phone. It is a
+   lock on a door, not a wall. Anyone who opens the browser's own tools,
+   or simply photographs the screen, still has the picture - the browser
+   has to receive the file to show it to you, and nothing served to a
+   browser can be withheld from the person using it. The signature in
+   the corner of the drawings is the part that actually travels with
+   them. */
+.card img, .lightbox-img img, .band img, .hero-figure img, .piece-figure img,
+.lb-peek img, .piece-step img{
+  -webkit-user-drag:none;
+  -khtml-user-drag:none;
+  -moz-user-drag:none;
+  user-drag:none;
+  -webkit-touch-callout:none;        /* no long-press "Save Image" sheet */
+  user-select:none;
+  -webkit-user-select:none;
 }

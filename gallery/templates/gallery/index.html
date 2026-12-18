@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Work+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" href="{% static 'gallery/logo-light.png' %}">
+<link rel="icon" type="image/png" href="{% static 'gallery/favicon.png' %}">
 <link rel="stylesheet" href="{% static 'gallery/site.css' %}">
 <script>
   /* Runs before anything paints. Without it a returning visitor who chose
@@ -55,10 +55,7 @@
 <header>
   <nav>
     <a class="logo" href="/" aria-label="Shalin Bhavsar, back to the top">
-      <img class="logo-mark logo-light" src="{% static 'gallery/logo-light.png' %}"
-           alt="" width="192" height="188">
-      <img class="logo-mark logo-dark" src="{% static 'gallery/logo-dark.png' %}"
-           alt="" width="192" height="188">
+      <span class="logo-mark" aria-hidden="true"></span>
       <span class="logo-name">Shalin <span>Bhavsar</span></span>
     </a>
     <div class="navlinks">
@@ -147,7 +144,6 @@
     <div class="filters" id="filters">
       <div class="filter-row" data-dim="kind">
         <span class="filter-label">Work</span>
-        <button class="filter-btn active" data-filter="all">All</button>
         <button class="filter-btn" data-filter="design">Design</button>
         <button class="filter-btn" data-filter="studies">Studies</button>
         <button class="filter-btn" data-filter="rendered">Rendered</button>
@@ -157,10 +153,9 @@
       </div>
       <div class="filter-row filter-row-who" data-dim="who">
         <span class="filter-label">Who</span>
-        <button class="filter-btn active" data-filter="all">Anyone</button>
-        {% for c in universes %}<button class="filter-btn" data-filter="universe:{{ c.key }}">{{ c.label }}</button>
-        {% endfor %}{% for c in characters %}<button class="filter-btn" data-filter="char:{{ c.key }}">{{ c.label }}</button>
-        {% endfor %}
+        <button class="filter-btn" data-filter="universe:marvel">Marvel</button>
+        <button class="filter-btn" data-filter="universe:dc">DC</button>
+        <button class="filter-btn" data-filter="universe:image">Image</button>
       </div>
       {% comment %}
          Sorting, not filtering: it reorders what is already showing

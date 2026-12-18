@@ -62,6 +62,12 @@ const matches = (w) => matchesState(state, w);
 
 const SECTION_ORDER = ['design', 'studies', 'rendered'];
 
+/* The home page shows a few of each section rather than all of it: the
+   whole body of work laid out at once is a wall to scroll past, and the
+   three sections are an argument about how the work is made, which only
+   needs an example each. Picking a Work chip opens that section in full. */
+const PEEK = 3;
+
 /* How wide a grid tile actually is, so the browser can pick the smallest
    copy that still covers it. Measured rather than guessed: the grid is
    auto-fill with a 300px minimum inside a 94vw page, so it holds one
@@ -176,8 +182,29 @@ function renderGallery(){
 
     const grid = document.createElement('div');
     grid.className = 'gallery';
-    inSection.forEach(w => grid.appendChild(makeCard(w)));
+    inSection.slice(0, PEEK).forEach(w => grid.appendChild(makeCard(w)));
     host.appendChild(grid);
+
+    /* The heading still says how many there are, so the three are plainly
+       a taste of the section rather than the whole of it. */
+    if(inSection.length > PEEK){
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'section-more';
+      more.textContent = 'See all ' + inSection.length + ' \u2192';
+      more.setAttribute('aria-label',
+        'See all ' + inSection.length + ' in ' + (inSection[0].section_label || sec));
+      more.addEventListener('click', () => {
+        const row = filterRows.find(r => r.dataset.dim === 'kind');
+        state.kind = sec;
+        if(row){ setActive(row, sec); movePill(row, true); }
+        renderGallery();
+        syncUrl();
+        const head = document.getElementById('work');
+        if(head) head.scrollIntoView();
+      });
+      host.appendChild(more);
+    }
   });
 }
 
@@ -213,7 +240,8 @@ filterRows.forEach(row => {
 function movePill(row, animate){
   const pill = row._pill;
   const btn = row.querySelector('.filter-btn.active');
-  if(!pill || !btn) return;
+  if(!pill) return;
+  if(!btn){ pill.style.opacity = '0'; return; }   // nothing lit: no pill
   const bar = row.getBoundingClientRect();
   const box = btn.getBoundingClientRect();
   if(!box.width) return;                    // not laid out yet
@@ -310,16 +338,24 @@ function setActive(row, value){
     b.classList.toggle('active', on);
     if(on) found = b;
   });
-  // A value from the address bar that no longer has a button: fall back
-  // rather than leaving the row with nothing lit.
-  if(!found){
-    // Not every row has an "all": the sort row's resting state is its
-    // first button. Falling back to that keeps every row lit.
-    const fallback = row.querySelector('.filter-btn[data-filter="all"]')
-                  || row.querySelector('.filter-btn');
+  // Work and Who have no "all" button any more: showing everything is
+  // what you get when nothing is lit, and clicking a lit chip puts the
+  // row back there. So nothing lit is a resting state, not a mistake,
+  // and only a row that must always have an answer - the sort row -
+  // falls back to its first button.
+  if(!found && value !== 'all'){
+    const fallback = row.querySelector('.filter-btn[data-filter="all"]');
     if(fallback){
-      state[row.dataset.dim] = fallback.dataset.filter;
+      state[row.dataset.dim] = 'all';
       fallback.classList.add('active');
+    } else if(row.dataset.dim === 'sort'){
+      const first = row.querySelector('.filter-btn');
+      if(first){
+        state[row.dataset.dim] = first.dataset.filter;
+        first.classList.add('active');
+      }
+    } else {
+      state[row.dataset.dim] = 'all';     // a stale link: show everything
     }
   }
 }
@@ -1039,4 +1075,22 @@ applyState(false);
       root.style.scrollBehavior = had;
     }));
   }, true);
+})();
+
+/* Turning aside the easy ways to take a drawing: the right-click menu
+   over a picture, and dragging one out of the page. Both are everyday
+   gestures rather than deliberate copying, so turning them off is worth
+   doing; neither is a defence. The file still reaches the browser, and
+   a screenshot is beyond any website's reach. */
+(function(){
+  const isArtwork = (el) => !!(el && el.closest &&
+    el.closest('.card, .lightbox-img, .band, .hero-figure, .piece-figure, .lb-peek, .piece-step'));
+
+  document.addEventListener('contextmenu', (e) => {
+    if(e.target && e.target.tagName === 'IMG' && isArtwork(e.target)) e.preventDefault();
+  });
+
+  document.addEventListener('dragstart', (e) => {
+    if(e.target && e.target.tagName === 'IMG' && isArtwork(e.target)) e.preventDefault();
+  });
 })();

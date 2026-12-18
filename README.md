@@ -239,6 +239,45 @@ drawing. They walk the same filtered list the arrows do and wrap the
 same way, so what is shown is always what the arrow will open. They
 come off below 1180px, and while a drawing is open at full size.
 
+### Three of each, and no "all"
+
+The home page shows three drawings from each section rather than all of
+them, with the heading still saying how many there are and a way
+through to the rest. Eighty-three pieces laid out at once was a wall to
+scroll past - the page was some thirty-six thousand pixels tall, and a
+first visit fetched every thumbnail in it. It is now about eight
+thousand. The three sections are an argument about how the work is
+made, and an argument needs an example each, not an inventory.
+
+Neither filter row has an "all" button any more. Showing everything is
+what you get when nothing is lit, and clicking a lit chip puts the row
+back there, so the button was a second way to say the same thing. The
+cost is that `setActive` had to learn that no chip lit is a resting
+state rather than a value it failed to find: only the sort row, which
+must always be in one state or the other, still falls back to its first
+button.
+
+Who is three publishers. The character chips are gone, so a link like
+`?who=char:batman` no longer has a button behind it; such a link now
+cleans itself and shows the whole gallery rather than breaking. Image
+is listed with nothing behind it yet, which costs nothing: a chip that
+would leave the page empty is dimmed and does nothing, so it sits there
+greyed out and will light up by itself the day an Image piece is added.
+
+### What a website can and cannot keep
+
+Right-click over a drawing, dragging one off the page, and the
+long-press menu on a phone are all turned off. Ordinary text is left
+alone, so the page is not hostile to someone who just wants to copy an
+email address.
+
+That is the whole of what is possible, and it is worth being plain
+about the size of it. A browser cannot show a picture it has not been
+given, so every drawing on the page is already a file on the visitor's
+machine; the browser's own tools will hand it over in two clicks, and
+no website has ever been able to stop a screenshot or a phone camera.
+What travels with the work is the signature in the corner of it.
+
 ### Found by using the site rather than reading it
 
 Seven things, all reproduced before being changed and re-checked after:
