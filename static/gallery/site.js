@@ -237,7 +237,13 @@ filterRows.forEach(row => {
   row._squish = null;
 });
 
+/* When a click last asked for a travelling pill. The observer below needs
+   to know, because the click itself causes a reflow that would otherwise
+   cancel the very animation it started. */
+let pillMovedAt = -Infinity;   // not "a click at time zero": see below
+
 function movePill(row, animate){
+  if(animate) pillMovedAt = performance.now();
   const pill = row._pill;
   const btn = row.querySelector('.filter-btn.active');
   if(!pill) return;
@@ -258,6 +264,12 @@ function movePill(row, animate){
     pill.classList.remove('no-anim');
     return;
   }
+  /* The pill is built carrying no-anim so its very first placement does
+     not fly in from the corner. Only the branch above strips it, so an
+     animated move has to clear it too - otherwise one early reflow that
+     took this path would leave the class on for the life of the page,
+     and every selection after it would jump. */
+  pill.classList.remove('no-anim');
   if(reduceMotion) return;
   clearTimeout(row._squish);
   pill.classList.add('squish');
@@ -432,9 +444,22 @@ if(searchInput){
 // The buttons are set in a webfont; until it loads they are the wrong
 // width and the pills would settle in the wrong place.
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveAllPills(false));
-// Re-measure when a row reflows: a resize, or a wrap onto another line.
+/* Re-measure when a row reflows: a resize, or a wrap onto another line.
+
+   Choosing a filter also lands here, and that was the bug behind a pill
+   that jumped rather than travelled. Clicking changes how many drawings
+   each button would leave, the counts beside the labels are rewritten,
+   the buttons change width, and the row reflows - all before the pill
+   has moved a pixel. Re-placing it with no-anim at that moment cancelled
+   the animation the click had just started, every single time.
+
+   So a reflow that arrives while a click is still settling keeps the
+   animation; anything later is a real resize and should be instant. */
 if(window.ResizeObserver){
-  const ro = new ResizeObserver(() => moveAllPills(false));
+  const ro = new ResizeObserver(() => {
+    const settling = performance.now() - pillMovedAt < 700;
+    moveAllPills(settling);
+  });
   filterRows.forEach(r => ro.observe(r));
 }
 window.addEventListener('resize', () => moveAllPills(false));

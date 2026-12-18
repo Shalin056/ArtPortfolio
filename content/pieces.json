@@ -447,7 +447,7 @@
     "published": true,
     "order": 30,
     "character": "Omni-Man",
-    "universe": "other"
+    "universe": "image"
   },
   {
     "slug": "anatomy-seated",
@@ -477,7 +477,7 @@
     "published": true,
     "order": 32,
     "character": "Omni-Man",
-    "universe": "other"
+    "universe": "image"
   },
   {
     "slug": "hulk-studies",

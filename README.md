@@ -726,6 +726,36 @@ Two things are worth knowing if this ever matters:
   hour. Under a flood, comments would start failing while the drawings
   kept serving, which is the right way round.
 
+### A photograph can be stored sideways
+
+A camera that is turned on its side usually writes the pixels the way
+the sensor saw them and records how to turn them in an EXIF tag. Every
+viewer honours that tag, so the file looks upright everywhere and the
+rotation is easy to forget about.
+
+WebP has no such tag. Converting with Pillow reads the stored pixels
+and ignores the orientation, so a photograph that was only ever upright
+by instruction comes out lying on its side - and `hero2`, the Wolverine,
+went to the live site that way. Being square, it even kept its
+dimensions, so nothing in the numbers gave it away.
+
+Always `ImageOps.exif_transpose(im)` before saving, which bakes the
+rotation into the pixels where WebP can keep it:
+
+```python
+from PIL import Image, ImageOps
+im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+```
+
+To find any others, read tag 274 rather than comparing sizes:
+
+```python
+Image.open(path).getexif().get(274)   # 1 or None is upright
+```
+
+Of the 419 drawings and 12 feature images, `hero2` was the only one
+carrying it.
+
 ## Adding new artwork
 
 Nothing reaches the public site until the static build runs. That is
