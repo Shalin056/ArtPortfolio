@@ -17,9 +17,10 @@ locally, but it is not part of the deployed site.
   display order, and a publish toggle so you can hide a piece without
   deleting it. `character` and `universe` drive the second row of
   filters, the one that browses by who the drawing is of rather than
-  how it was made; `universe` is `dc`, `marvel`, `other` or `original`.
-  Only characters with more than one drawing get a chip, so the row
-  does not fill with buttons that lead to a single piece. The media
+  how it was made; `universe` is `dc`, `marvel`, `image` or
+  `original`, and only the three publishers get a chip. Characters
+  need more than one drawing to get one, so the row does not fill
+  with buttons that lead to a single piece. The media
   are graphite, ink, col-erase, coloured pencil, acrylic, alcohol
   marker, alcohol marker with digital colour, and mixed. The last two
   are kept apart on purpose: "mixed media" would hide which part of a
@@ -127,6 +128,24 @@ ink", which is the question a studio actually asks.
   single drawing. They are now 98px. The pill accounts for the row's
   `scrollLeft`, and a chip restored from a shared link scrolls itself
   into view.
+- The rows are **shut by default**, behind a funnel button beside the
+  search box. Even at 98px they were the first thing on a phone, and the
+  work is the point of the page; with them shut a drawing is on the first
+  screen. The panel opens with `grid-template-rows: 0fr → 1fr` rather
+  than a height, so it opens to whatever the rows need — a fourth row, or
+  a chip wrapping on a narrow screen, would make a written-down height
+  wrong. Opening re-measures the pills, since until then the rows were
+  clipped to nothing and no button could be measured.
+- A shut panel would hide why a gallery is short, so the button carries a
+  **count** of what is applied, and a shared link that arrives already
+  narrowed **opens the panel itself**. Sorting is left out of that count:
+  it is always set to one thing or the other, so counting it would mean
+  the badge never read zero.
+- The panel ends with **Clear filters**, which resets all three
+  dimensions and empties the search box. It is hidden until something is
+  applied. The search box counts for that even though it is left out of
+  the badge — the badge says what the shut panel is hiding, while this
+  clears the typed words too.
 
 ### How the grid stays even
 
@@ -144,6 +163,16 @@ all 83, the share of a tile the drawing actually covers went from 80% to
 92%, and tiles less than 70% full went from 15 to 1. Nothing is cropped:
 `object-fit` stays `contain`, because cropping someone's drawing to
 tidy a grid is not a trade worth making.
+
+A section shows three pieces, and on a wide screen the row has space for
+five, so the three used to sit against the left edge with a third of the
+row empty beside them. The row is capped at what three columns need and
+centred — a cap on the *card* would have held it to 360px at every
+width, so on a 600px window a card that fills the row would have shrunk
+and floated in the middle. The cap is keyed to the three-card row
+(`.gallery-peek`), not to the gallery container: filtering builds one
+flat grid of every match, and the container looks the same either way,
+so a rule hung off it squeezed all 32 matches into three columns.
 
 ### The opened drawing
 
