@@ -252,21 +252,21 @@ nav{
   display:grid;grid-template-columns:1.1fr 0.9fr;gap:clamp(28px,4vw,56px);align-items:center;
 }
 .eyebrow{
-  font-size:clamp(11px,.95vw,13px);color:var(--text-inv-mute);
+  font-size:clamp(12.5px,1.05vw,14.5px);color:var(--text-inv-mute);
   margin-bottom:22px;
 }
 .hero h1{
-  font-size:clamp(30px,4.6vw,58px);line-height:1.05;color:var(--text-inv);margin-bottom:22px;
+  font-size:clamp(33px,5vw,64px);line-height:1.05;color:var(--text-inv);margin-bottom:22px;
 }
 .hero h1 em{
   font-style:italic;font-weight:300;color:var(--ink-soft);
 }
 .hero p.lead{
-  font-size:clamp(15px,1.25vw,17.5px);color:var(--text-inv-mute);max-width:46ch;margin-bottom:32px;
+  font-size:clamp(17px,1.45vw,20px);color:var(--text-inv-mute);max-width:46ch;margin-bottom:32px;
 }
 .hero-cta{display:flex;gap:14px;flex-wrap:wrap;}
 .btn{
-  font-family:var(--font-body);font-size:clamp(13px,1vw,14.5px);font-weight:500;
+  font-family:var(--font-body);font-size:clamp(14.5px,1.1vw,16px);font-weight:500;
   padding:13px 24px;border-radius:2px;text-decoration:none;
   border:1px solid transparent;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
   transition:all .15s ease;
@@ -450,11 +450,11 @@ footer{background:var(--paper);padding:64px 0 40px;}
   display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:24px;
   padding-bottom:40px;border-bottom:1px solid var(--line);margin-bottom:24px;
 }
-.contact-row h2{font-size:clamp(23px,2.5vw,32px);max-width:14ch;}
+.contact-row h2{font-size:clamp(26px,2.8vw,36px);max-width:14ch;}
 .contact-links{display:flex;flex-direction:column;gap:10px;align-items:flex-end;}
 /* Icon and label sit on one line; the underline stays under the label only,
    so it doesn't run beneath the icon. */
-.contact-links a{text-decoration:none;font-size:15px;display:inline-flex;align-items:center;gap:9px;border:0;}
+.contact-links a{text-decoration:none;font-size:clamp(16.5px,1.3vw,18px);display:inline-flex;align-items:center;gap:9px;border:0;}
 .contact-links a svg{width:18px;height:18px;flex:none;color:var(--text-mute);transition:color .15s ease;}
 .contact-links a span{border-bottom:1px solid var(--line-dark);padding-bottom:1px;}
 .contact-links a:hover{color:var(--ink);}
