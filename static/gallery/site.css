@@ -253,10 +253,7 @@ nav{
 }
 .eyebrow{
   font-size:clamp(11px,.95vw,13px);color:var(--text-inv-mute);
-  display:flex;align-items:center;gap:10px;margin-bottom:22px;
-}
-.eyebrow::before{
-  content:"";width:26px;height:1px;background:var(--text-inv-mute);
+  margin-bottom:22px;
 }
 .hero h1{
   font-size:clamp(30px,4.6vw,58px);line-height:1.05;color:var(--text-inv);margin-bottom:22px;
