@@ -189,6 +189,14 @@
         <button class="filter-btn active" data-filter="curated">Curated</button>
         <button class="filter-btn" data-filter="newest">Newest first</button>
       </div>
+      {% comment %}
+         Undoing a filter by hand means finding which of three rows is lit
+         and emptying the search box as well. This does all of it. It is
+         hidden until something is actually applied, so it never offers to
+         undo nothing. No display in its styling, so the hidden attribute
+         works on its own.
+      {% endcomment %}
+      <button type="button" class="filter-clear" id="filterClear" hidden>Clear filters</button>
       </div>
     </div>
 
