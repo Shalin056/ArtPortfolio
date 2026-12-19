@@ -182,7 +182,10 @@ function renderGallery(){
     if(band) host.appendChild(band);
 
     const grid = document.createElement('div');
-    grid.className = 'gallery';
+    /* gallery-peek marks a row that holds only PEEK cards, so the
+       stylesheet can stop it stretching across a wide screen. The flat
+       grid below holds every match and must not carry it. */
+    grid.className = 'gallery gallery-peek';
     inSection.slice(0, PEEK).forEach(w => grid.appendChild(makeCard(w)));
     host.appendChild(grid);
 
@@ -284,6 +287,8 @@ const moveAllPills = (animate) => filterRows.forEach(r => movePill(r, animate));
    and the first drawing. The button beside the search box opens it. */
 const filterToggle = document.getElementById('filterToggle');
 const filterOn = document.getElementById('filterOn');
+const filterClear = document.getElementById('filterClear');
+if(filterClear) filterClear.addEventListener('click', clearFilters);
 
 /* Sorting is left out on purpose - it is always set to one thing or the
    other, so counting it would mean the badge never read zero. The search
@@ -293,10 +298,16 @@ const activeFilters = () =>
   (state.kind !== 'all' ? 1 : 0) + (state.who !== 'all' ? 1 : 0);
 
 function showFilterCount(){
-  if(!filterOn) return;
-  const n = activeFilters();
-  filterOn.textContent = n ? String(n) : '';
-  filterOn.hidden = !n;
+  if(filterOn){
+    const n = activeFilters();
+    filterOn.textContent = n ? String(n) : '';
+    filterOn.hidden = !n;
+  }
+  /* The search box counts here even though it is left out of the badge:
+     the badge says what the shut panel is hiding, while this button
+     clears the search box too, so it has to appear when only words have
+     been typed. */
+  if(filterClear) filterClear.hidden = !activeFilters() && !state.q;
 }
 
 function setFiltersOpen(open){

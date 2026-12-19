@@ -396,6 +396,25 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
      columns. Fixed, the count only ever rises with available space. */
   grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));
 }
+
+/* A section shows three pieces. On a wide screen the row has room for
+   five, so the three sat against the left edge with a wide gap beside
+   them.
+
+   Capping the row at what three columns need and centring that, rather
+   than capping each card: a cap on the card would have held it to 360px
+   at every width, so on a narrow window a card that used to fill the row
+   would have shrunk and floated in the middle. A max-width does nothing
+   until there is more room than three columns want, which is exactly
+   when the gap appeared. Below that the row fills as it always did.
+
+   Keyed to the row, not to the page: filtering builds ONE flat grid of
+   every match, and the host carries the sections class either way, so a
+   rule hung off the host squeezed all 32 matches into three columns. */
+.gallery-peek{
+  max-width:calc(3 * 360px + 2 * 30px);
+  margin-inline:auto;
+}
 .card{
   position:relative;background:var(--surface);padding:12px 12px 0;
   border:1px solid var(--line);cursor:pointer;
@@ -841,6 +860,17 @@ footer{background:var(--paper);padding:64px 0 40px;}
 .filter-toggle[aria-expanded="true"]{
   background:var(--ink);color:var(--on-ink);border-color:transparent;
 }
+.filter-clear{
+  justify-self:start;margin:14px 0 0;padding:4px 0;
+  background:none;border:0;
+  font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--text-mute);cursor:pointer;
+  text-decoration:underline;text-underline-offset:4px;
+  transition:color .18s;
+}
+.filter-clear:hover{color:var(--ink);}
+.filter-clear:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px;}
+
 /* How many are on, for when the panel is shut. Sitting on the rim, with
    a ring of page colour so it reads as a badge and not as part of the
    funnel. */
