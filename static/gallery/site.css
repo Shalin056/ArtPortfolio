@@ -215,6 +215,11 @@ nav{
   position:relative;
   overflow:hidden;
   border-bottom:1px solid var(--line-dark);
+  /* The hero is a <section>, so it was picking up that rule's block
+     padding on top of .hero-inner's own. The two stacked to 188px above
+     the frame and 164px below - too much, and visibly unequal. The hero
+     takes its spacing from .hero-inner alone. */
+  padding-block:0;
 }
 /* The piece currently in the frame, blurred out behind the whole hero.
    Scaled up because blur bleeds transparency in from the edges, and
@@ -248,7 +253,9 @@ nav{
 .hero-inner{
   position:relative;z-index:1;
   max-width:var(--page);margin:0 auto;
-  padding:clamp(56px,7vw,96px) var(--gutter) clamp(48px,5.5vw,72px);
+  /* One value, so above and below match at every width. They used to be
+     two different clamps, which is where the lopsidedness came from. */
+  padding:clamp(44px,4vw,64px) var(--gutter);
   display:grid;grid-template-columns:1.1fr 0.9fr;gap:clamp(28px,4vw,56px);align-items:center;
 }
 .eyebrow{
