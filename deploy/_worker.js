@@ -164,7 +164,9 @@ async function commitFile(env, { path, base64, message }) {
  *     a few seconds and at most two hours old, so a script cannot post
  *     without first fetching one and waiting;
  *   - a honeypot field that a person never fills and a bot usually does;
- *   - hard caps on length and on how many notes a drawing may hold.
+ *   - hard caps on length and on how many notes a drawing may hold;
+ *   - only drawings that are really on the site can be commented on;
+ *   - one visitor can post or edit only so often.
  *
  * Nothing here can cost money: a flood exhausts GitHub's rate limit and
  * is refused, it does not bill.
@@ -357,6 +359,91 @@ function publicNotes(notes) {
     .reverse();  // newest first
 }
 
+/* ---- is that drawing really on the site? -----------------------------
+   SLUG_RE only says a name is the right shape. Without this, any made-up
+   name opened a fresh comments file, which sidestepped the cap of 200
+   per drawing and let a script fill the repository with junk.
+
+   The list is the site's own published copy, read as a static file, so
+   it costs neither a request nor a call to GitHub. It is kept for the
+   life of this worker instance: a new deploy starts new ones. A failed
+   read is not kept. */
+let knownSlugs = null;
+
+async function drawingExists(env, origin, slug) {
+  if (!knownSlugs) {
+    const res = await env.ASSETS.fetch(new Request(new URL("/content/pieces.json", origin)));
+    if (!res.ok) throw new Error(`could not read the list of drawings: ${res.status}`);
+    const data = await res.json();
+    const list = Array.isArray(data) ? data : data.pieces;
+    knownSlugs = new Set(list.map((p) => p.slug));
+  }
+  return knownSlugs.has(slug);
+}
+
+/* ---- how often one visitor may write ---------------------------------
+   Counted in Cloudflare's edge cache, which is free and needs nothing
+   set up. What is kept is only a list of times, filed under a keyed hash
+   of the address, and it expires after a day. The address itself is
+   never stored, and none of this goes near the public repository.
+
+   The cache belongs to one data centre and may be emptied early, so this
+   is a brake, not a wall. That suits what it is for: one person or one
+   script, which keeps arriving at the same data centre. The copy in
+   memory is there because it is updated without waiting, so a burst sent
+   all at once cannot slip through before the first count is written. */
+const WRITES_PER_10_MIN = 8;
+const WRITES_PER_DAY = 30;
+const TEN_MIN = 10 * 60 * 1000;
+const ONE_DAY = 24 * 3600 * 1000;
+const recentWrites = new Map();
+
+function visitorAddress(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  // One home is handed a whole /64 of IPv6 addresses, so counting single
+  // ones would let a script change address for every comment.
+  const [head, tail] = ip.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const full = tail === undefined
+    ? left
+    : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return full.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":");
+}
+
+async function tooManyWrites(request, env, origin) {
+  const who = hex(await hmac(env.STUDIO_COOKIE_SECRET, "note-rate:" + visitorAddress(request)));
+  const key = new Request(new URL(`/api/_writes/${who}`, origin), { method: "GET" });
+
+  let held = [];
+  try {
+    const hit = await caches.default.match(key);
+    if (hit) held = await hit.json();
+  } catch (e) { /* no cache: the copy in memory still counts */ }
+
+  // Nothing between here and the set() waits, so requests that arrive
+  // together are counted one after another.
+  const now = Date.now();
+  const times = [...new Set([...(Array.isArray(held) ? held : []), ...(recentWrites.get(who) || [])])]
+    .filter((t) => now - t < ONE_DAY);
+  if (times.length >= WRITES_PER_DAY ||
+      times.filter((t) => now - t < TEN_MIN).length >= WRITES_PER_10_MIN) return true;
+
+  // Times double as identities above, so two in one millisecond must differ.
+  let mark = now;
+  while (times.includes(mark)) mark -= 1;
+  times.push(mark);
+  if (recentWrites.size > 2000) recentWrites.clear();
+  recentWrites.set(who, times);
+
+  try {
+    await caches.default.put(key, json(times, 200, { "Cache-Control": "max-age=86400" }));
+  } catch (e) { /* as above */ }
+  return false;
+}
+const TOO_MANY = "that is a lot of comments in a short time, please try again later";
+
 async function readNotes(env, path) {
   const res = await gh(env, `/contents/${encodeURI(path)}?ref=${env.GITHUB_BRANCH}`);
   if (res.status === 404) return [];
@@ -430,6 +517,11 @@ export default {
       const hit = await cache.match(key);
       if (hit) return hit;
 
+      // Each made-up name would otherwise cost a GitHub call of its own.
+      try {
+        if (!(await drawingExists(env, url.origin, slug))) return json({ error: "unknown drawing" }, 400);
+      } catch { return json({ notes: [] }); }
+
       let notes;
       try { notes = await readNotes(env, `comments/${slug}.json`); }
       catch { return json({ notes: [] }); }
@@ -474,6 +566,13 @@ export default {
       const trouble = noteTrouble(message);
       if (trouble) return json({ error: trouble }, trouble === "that note is too long" ? 413 : 400);
       const name = cleanName(typeof body.name === "string" ? body.name : "");
+
+      try {
+        if (!(await drawingExists(env, url.origin, slug))) return json({ error: "unknown drawing" }, 400);
+      } catch (e) { return json({ error: "could not check that drawing, please try again" }, 502); }
+
+      // Last, so a comment turned away for its wording does not use one up.
+      if (await tooManyWrites(request, env, url.origin)) return json({ error: TOO_MANY }, 429);
 
       const path = `comments/${slug}.json`;
       let notes;
@@ -553,6 +652,9 @@ export default {
         message = tidy(typeof body.message === "string" ? body.message : "");
         const trouble = noteTrouble(message);
         if (trouble) return json({ error: trouble }, trouble === "that note is too long" ? 413 : 400);
+        // Every edit is a commit as well, so it counts the same. Taking a
+        // comment down never does: nobody should be stuck with one.
+        if (await tooManyWrites(request, env, url.origin)) return json({ error: TOO_MANY }, 429);
       }
 
       const path = `comments/${slug}.json`;
