@@ -391,6 +391,30 @@ is held in Cloudflare's edge cache for 60 seconds, so a busy day cannot
 exhaust GitHub's hourly API limit; the page shows a visitor their own
 comment immediately rather than waiting for that cache to turn over.
 
+### Being told about a new comment
+
+`.github/workflows/notify-comment.yml` runs when a comment lands. It
+keeps one GitHub issue, "New comments on the site", adds a line to it
+for each new comment and mentions the owner, which GitHub turns into an
+email and a notification in its phone app. Edits, removals and likes
+stay quiet.
+
+The issue is public, like the repository, so it holds only the drawing's
+name and a link. A visitor can delete a comment, and a copy of their
+words left in an issue would outlive it.
+
+### Ink: the like
+
+A visitor can "ink" a drawing, and press again to take it back. Each is
+one short hash in `comments/ink/<slug>.json`, so the count is the length
+of that list and pressing twice cannot count twice. The browser holds a
+random key; the hash covers the key and the drawing together, so the
+public file does not show that two drawings were inked by one person.
+As with comments, there is no account behind it: another browser is
+another person.
+
+Counts are held in the edge cache for ten minutes. A file stops at 5,000.
+
 ## Run it locally
 
 Nothing external is needed: no database to install, no accounts, no
@@ -472,6 +496,20 @@ The validators can also be called on their own, with no server at all,
 by importing everything above `export default` from `_worker.js` as a
 module. That is the quickest way to check a regex against a list of
 names or messages.
+
+### How often one visitor can write
+
+- 8 comments or edits in ten minutes, 30 in a day. Deleting is never
+  limited.
+- 40 presses of the ink button in ten minutes, 120 in a day.
+- Only drawings listed in `content/pieces.json` are accepted, so a
+  made-up name cannot open a file of its own.
+
+The counting is done in Cloudflare's edge cache, under a keyed hash of
+the visitor's address that expires within a day. It is per data centre
+and can be emptied early, so it slows down one person or one script; it
+would not stop an attack from many places at once. The numbers are at
+the top of their sections in `deploy/_worker.js`.
 
 ### What a note has to look like
 
@@ -756,8 +794,8 @@ the allowance would have taken the drawings down too.
 
 `dist/_routes.json`, written by `export_static`, fixes it by naming
 `/api/*` as the only paths that need a function. Everything else is
-served from the edge again, free and unmetered. All eight endpoints the
-site calls live under `/api/`, so one rule covers them; the studio's
+served from the edge again, free and unmetered. Every endpoint the
+site calls lives under `/api/`, so one rule covers them; the studio's
 `content/*.json` are ordinary static files and need nothing.
 
 The comment ticket was the other per-visit cost. Every reader used to

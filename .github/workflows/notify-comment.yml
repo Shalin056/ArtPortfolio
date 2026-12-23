@@ -1,0 +1,51 @@
+name: Tell Shalin about a new comment
+
+# A visitor's comment arrives as a commit from the worker, "Note on <slug>".
+# This turns that into a GitHub notification: one running issue, with a line
+# added for each new comment and the owner mentioned, which GitHub sends by
+# email and to its phone app. Nothing to sign up for and nothing that bills.
+#
+# The words of the comment and the name on it are left out on purpose. The
+# visitor can delete their comment from the site, and a copy sitting in a
+# public issue would outlive it. The link shows it as it stands now.
+#
+# It is written by the Actions bot, not by the worker's token: that token
+# belongs to the owner, and GitHub does not notify people of their own doing.
+
+on:
+  push:
+    branches: [main]
+    # One star does not cross a slash, so comments/ink/ (the likes) is left out.
+    paths: ["comments/*.json"]
+
+permissions:
+  issues: write
+
+jobs:
+  notify:
+    # Edits and removals have their own commit messages and stay quiet.
+    if: startsWith(github.event.head_commit.message, 'Note on ')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add a line to the comments issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          TITLE: New comments on the site
+        run: |
+          slug=$(printf '%s' "$MESSAGE" | head -n1 | sed 's/^Note on //')
+          if ! printf '%s' "$slug" | grep -Eq '^[a-z0-9][a-z0-9-]{0,59}$'; then
+            echo "not a drawing name, nothing to say"; exit 0
+          fi
+          body="@$OWNER someone commented on **$slug**: https://shalin-portfolio.pages.dev/work/$slug/"
+          issue=$(gh issue list --state all --limit 200 --json number,title,author \
+            --jq "[.[] | select(.title == \"$TITLE\" and .author.is_bot)][0].number // empty")
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            url=$(gh issue create --title "$TITLE" --body "$body")
+            # Locked so that it stays a notice board and not a second place to comment.
+            gh issue lock "$url" || true
+          fi

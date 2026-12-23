@@ -393,20 +393,96 @@
   function load(slug) {
     if (!list) return;
     const mine = ++loadToken;
+    showInk(slug, null);
     list.innerHTML = '';
     if (!slug) return;
     list.appendChild(penLoader('Loading...'));
-    fetch('/api/notes?slug=' + encodeURIComponent(slug))
+    /* Ask past the browser's own copy. The answer may be kept for a
+       minute, so without this a comment just posted, or ink just given,
+       was missing after a reload. The edge copy still answers it. */
+    fetch('/api/notes?slug=' + encodeURIComponent(slug), { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (mine !== loadToken) return;
         render(d && d.notes);
+        showInk(slug, d ? d.ink : null);
       })
       .catch(() => {
         if (mine !== loadToken) return;
         render([]);
       });
   }
+
+  /* ---- ink: the like ----------------------------------------------
+
+     Which drawings this browser has inked is remembered here, the same
+     way comment keys are. The random key goes to the server, which keeps
+     only a hash of it, so inking twice cannot count twice. */
+
+  const inkBtn = document.getElementById('inkBtn');
+  const inkWord = document.getElementById('inkWord');
+  const inkCountEl = document.getElementById('inkCount');
+  const inkSay = document.getElementById('inkSay');
+  const inkBusy = new Set();   // drawings with an answer still to come
+  let ink = null;              // { key, on: { slug: 1 } }
+  let inkSlug = '';
+  let inkNumber = null;        // null: not known, so no number is shown
+
+  function inkState() {
+    if (ink) return ink;
+    try { ink = JSON.parse(localStorage.getItem('ink') || 'null'); } catch (e) {}
+    if (!ink || !/^[a-f0-9]{64}$/.test(ink.key || '') || !ink.on) {
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      ink = { key: Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''), on: {} };
+    }
+    return ink;
+  }
+
+  function setInked(slug, on) {
+    if (on) inkState().on[slug] = 1; else delete inkState().on[slug];
+    try { localStorage.setItem('ink', JSON.stringify(ink)); } catch (e) {}
+  }
+
+  function showInk(slug, count) {
+    if (!inkBtn) return;
+    if (slug !== inkSlug) inkSay.textContent = '';
+    inkSlug = slug;
+    const on = !!(slug && inkState().on[slug]);
+    // A held count can be a few minutes behind this browser's own ink.
+    inkNumber = typeof count === 'number' ? Math.max(count, on ? 1 : 0) : null;
+    inkBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    inkWord.textContent = on ? 'Inked' : 'Ink it';
+    inkCountEl.textContent = inkNumber ? String(inkNumber) : '';
+  }
+
+  if (inkBtn) inkBtn.addEventListener('click', async () => {
+    const slug = inkSlug;
+    if (!slug || inkBusy.has(slug)) return;
+    inkBusy.add(slug);
+    const before = inkNumber;
+    const on = !inkState().on[slug];
+    // The drop fills at once; the saving happens behind it.
+    setInked(slug, on);
+    inkSay.textContent = '';
+    showInk(slug, before === null ? null : Math.max(0, before + (on ? 1 : -1)));
+    let count = null, error = '';
+    try {
+      const res = await fetch('/api/ink', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slug, key: inkState().key, on }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body.ok) count = body.ink;
+      else error = body.error || 'That did not save. Try again later.';
+    } catch (e) { error = 'That did not save. Try again later.'; }
+    inkBusy.delete(slug);
+    if (error) setInked(slug, !on);
+    // They may have stepped to another drawing while this was on its way.
+    if (slug !== inkSlug) return;
+    showInk(slug, error ? before : count);
+    inkSay.textContent = error;
+  });
 
   /* Called by the lightbox each time the drawing changes. */
   window.NoteBox = {

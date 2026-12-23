@@ -37,7 +37,12 @@ const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extra } });
 
 const enc = new TextEncoder();
-const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+// One byte at a time: spreading a large file into one call overflows the stack.
+const b64 = (bytes) => {
+  let s = "";
+  for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b);
+  return btoa(s);
+};
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 /** Constant time: never return early on the first differing byte. */
@@ -412,8 +417,8 @@ function visitorAddress(request) {
   return full.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":");
 }
 
-async function tooManyWrites(request, env, origin) {
-  const who = hex(await hmac(env.STUDIO_COOKIE_SECRET, "note-rate:" + visitorAddress(request)));
+async function tooManyWrites(request, env, origin, kind = "note", per10 = WRITES_PER_10_MIN, perDay = WRITES_PER_DAY) {
+  const who = hex(await hmac(env.STUDIO_COOKIE_SECRET, `${kind}-rate:` + visitorAddress(request)));
   const key = new Request(new URL(`/api/_writes/${who}`, origin), { method: "GET" });
 
   let held = [];
@@ -427,8 +432,8 @@ async function tooManyWrites(request, env, origin) {
   const now = Date.now();
   const times = [...new Set([...(Array.isArray(held) ? held : []), ...(recentWrites.get(who) || [])])]
     .filter((t) => now - t < ONE_DAY);
-  if (times.length >= WRITES_PER_DAY ||
-      times.filter((t) => now - t < TEN_MIN).length >= WRITES_PER_10_MIN) return true;
+  if (times.length >= perDay ||
+      times.filter((t) => now - t < TEN_MIN).length >= per10) return true;
 
   // Times double as identities above, so two in one millisecond must differ.
   let mark = now;
@@ -456,6 +461,74 @@ async function readNotes(env, path) {
   } catch {
     return [];
   }
+}
+
+/* ---------- ink: the like ----------------------------------------------
+   A visitor "inks" a drawing they like. comments/ink/<slug>.json holds one
+   short hash per person, so the count is the length of the list, and
+   pressing twice, or from a stale page, cannot count twice.
+
+   The browser makes up a random key once and sends it. Only a hash of the
+   key and the drawing together is kept, so nobody reading the public
+   repository can tell that two drawings were inked by the same person.
+
+   It lives under comments/ because the deploy already ignores that folder:
+   a like never spends a build. */
+const INK_PER_10_MIN = 40;
+const INK_PER_DAY = 120;
+const INK_MAX = 5000;
+
+const inkCacheKey = (origin, slug) => new Request(new URL(`/api/_ink/${slug}`, origin), { method: "GET" });
+
+async function readInk(env, slug) {
+  const res = await gh(env, `/contents/comments/ink/${slug}.json?ref=${env.GITHUB_BRANCH}`);
+  if (res.status === 404) return { list: [], sha: null };
+  if (!res.ok) throw new Error(`GitHub read failed: ${res.status}`);
+  const body = await res.json();
+  const list = JSON.parse(new TextDecoder().decode(unb64(String(body.content).replace(/\n/g, ""))));
+  if (!Array.isArray(list)) throw new Error("the ink file is not a list");
+  return { list, sha: body.sha };
+}
+
+function holdInk(origin, slug, count) {
+  return caches.default.put(inkCacheKey(origin, slug), json(count, 200, { "Cache-Control": "max-age=600" }));
+}
+
+/* Held ten minutes, against one for the comments, so that showing a count
+   adds few calls to GitHub. No answer is null, never 0: the page then
+   leaves the number off, and the comments are unaffected. */
+async function inkCount(env, origin, slug) {
+  try {
+    const hit = await caches.default.match(inkCacheKey(origin, slug));
+    if (hit) return await hit.json();
+    const { list } = await readInk(env, slug);
+    await holdInk(origin, slug, list.length);
+    return list.length;
+  } catch (e) { return null; }
+}
+
+/* The sha comes from the same read as the list, so if somebody else got in
+   between, GitHub refuses the write and it is done again from their list. */
+async function setInk(env, slug, mark, on) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { list, sha } = await readInk(env, slug);
+    if (list.includes(mark) === on) return list.length;
+    if (on && list.length >= INK_MAX) throw new Error("full");
+    const next = on ? [...list, mark] : list.filter((m) => m !== mark);
+    const res = await gh(env, `/contents/comments/ink/${slug}.json`, {
+      method: "PUT",
+      body: JSON.stringify({
+        message: `Ink on ${slug}`,
+        content: b64(enc.encode(JSON.stringify(next, null, 1) + "\n")),
+        branch: env.GITHUB_BRANCH, ...(sha ? { sha } : {}),
+      }),
+    });
+    if (res.ok) return next.length;
+    // 409, or 422 when the file appeared since: somebody else was first.
+    if (res.status !== 409 && res.status !== 422) throw new Error(`GitHub write failed: ${res.status}`);
+    await new Promise((r) => setTimeout(r, 100 + Math.random() * 300));
+  }
+  throw new Error("too busy");
 }
 
 /* ---------- routing ----------------------------------------------------- */
@@ -522,11 +595,12 @@ export default {
         if (!(await drawingExists(env, url.origin, slug))) return json({ error: "unknown drawing" }, 400);
       } catch { return json({ notes: [] }); }
 
+      const counting = inkCount(env, url.origin, slug);
       let notes;
       try { notes = await readNotes(env, `comments/${slug}.json`); }
-      catch { return json({ notes: [] }); }
+      catch { return json({ notes: [], ink: await counting }); }
 
-      const res = json({ notes: publicNotes(notes) }, 200, {
+      const res = json({ notes: publicNotes(notes), ink: await counting }, 200, {
         "Cache-Control": "public, max-age=60",
       });
       // Store the copy after the answer is already on its way out.
@@ -696,6 +770,37 @@ export default {
 
       await dropNotesCache(url.origin, slug, ctx);
       return json({ ok: true, note: reply });
+    }
+
+    if (url.pathname === "/api/ink") {
+      if (request.method !== "POST") return json({ error: "POST only" }, 405);
+      if (!env.STUDIO_COOKIE_SECRET || !env.GITHUB_TOKEN) {
+        return json({ error: "this is not configured" }, 503);
+      }
+      // Another site cannot spend its visitors' ink here.
+      const from = request.headers.get("Origin");
+      if (from && from !== url.origin) return json({ error: "not from here" }, 403);
+
+      const body = await request.json().catch(() => null);
+      const { slug, key, on } = body || {};
+      if (typeof slug !== "string" || !SLUG_RE.test(slug)) return json({ error: "unknown drawing" }, 400);
+      if (typeof key !== "string" || !NOTE_KEY_RE.test(key) || typeof on !== "boolean") {
+        return json({ error: "that request was not understood" }, 400);
+      }
+      try {
+        if (!(await drawingExists(env, url.origin, slug))) return json({ error: "unknown drawing" }, 400);
+      } catch (e) { return json({ error: "that did not save, please try again" }, 502); }
+      if (await tooManyWrites(request, env, url.origin, "ink", INK_PER_10_MIN, INK_PER_DAY)) {
+        return json({ error: "that is a lot of ink in a short time, please try again later" }, 429);
+      }
+
+      let count;
+      try { count = await setInk(env, slug, (await keyHash(`ink:${slug}:${key}`)).slice(0, 24), on); }
+      catch (e) { return json({ error: "that did not save, please try again" }, 502); }
+
+      try { await holdInk(url.origin, slug, count); } catch (e) { /* it catches up in ten minutes */ }
+      await dropNotesCache(url.origin, slug, ctx);
+      return json({ ok: true, ink: count });
     }
 
     if (url.pathname === "/api/save") {

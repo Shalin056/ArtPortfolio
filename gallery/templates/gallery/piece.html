@@ -83,6 +83,18 @@
       <h1>{{ piece.title }}</h1>
       <p class="piece-meta">{{ piece.medium_label }}{% if piece.date_display %} · {{ piece.date_display }}{% endif %} · {{ piece.section_label }}</p>
       {% if piece.description %}<p class="piece-desc">{{ piece.description }}</p>{% endif %}
+      <span class="ink-wrap">
+        <button type="button" class="ink-btn" id="inkBtn" aria-pressed="false" title="Like this drawing">
+          <svg class="ink-drop" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <path class="ink-fill" d="M12 2.5C12 2.5 5 10.6 5 15a7 7 0 0 0 14 0C19 10.6 12 2.5 12 2.5Z"/>
+            <path class="ink-line" d="M12 2.5C12 2.5 5 10.6 5 15a7 7 0 0 0 14 0C19 10.6 12 2.5 12 2.5Z"/>
+            <path class="ink-shine" d="M8.6 15.2a3.5 3.5 0 0 0 2.4 3.2"/>
+          </svg>
+          <span id="inkWord">Ink it</span><span class="sr-only"> (like this drawing)</span>
+          <span class="ink-count" id="inkCount"></span>
+        </button>
+        <span class="ink-say" id="inkSay" role="status"></span>
+      </span>
     </figcaption>
   </figure>
 
