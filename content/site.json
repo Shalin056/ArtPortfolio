@@ -67,7 +67,8 @@
       },
       "rendered": {
         "file": "rendered.webp",
-        "alt": "Graphite drawing of a heavily armoured figure seated on a stone throne, flanked by guards"
+        "alt": "Graphite drawing of the Hulk from the chest up, glaring over one huge shoulder, with smooth shading against a dark background",
+        "piece": "hulk-portrait"
       },
       "graphite": {
         "file": "graphite.webp",
