@@ -174,6 +174,27 @@ and floated in the middle. The cap is keyed to the three-card row
 flat grid of every match, and the container looks the same either way,
 so a rule hung off it squeezed all 32 matches into three columns.
 
+### The banner above each section
+
+Each section opens with a wide strip showing one drawing, with a blurred
+copy of it filling the sides. It is `clamp(160px, 18vw, 260px)` tall. At
+420px it was most of a screen for a single drawing. A portrait sheet
+always leaves blur either side, so a wide drawing suits the strip best.
+
+The banners are set in `content/site.json` under `features.banners`, and
+the image files live in `seed_images/feature/`. If a banner shows a
+drawing that is also in its section, give it that drawing's slug:
+
+```json
+"rendered": { "file": "rendered.webp", "alt": "...", "piece": "hulk-portrait" }
+```
+
+The three cards underneath then skip it, so it is not shown twice. When
+you change a banner image, **change or remove `piece` as well**, or the
+row will go on skipping the old drawing. The studio does not edit these,
+so it is a change made by hand. Run `load_portfolio` before
+`export_static` so a new image is picked up locally.
+
 ### The opened drawing
 
 Clicking it swaps the fitted view for the file at its own size and lets
