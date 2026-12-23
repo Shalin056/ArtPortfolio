@@ -58,7 +58,8 @@
     "banners": {
       "design": {
         "file": "design.webp",
-        "alt": "Ink design sheet of a knight with the helmet, shoulder plates, neck piece and body armour drawn separately and labelled"
+        "alt": "Ink design sheet of a knight with the helmet, shoulder plates, neck piece and body armour drawn separately and labelled",
+        "piece": "knight-callouts"
       },
       "studies": {
         "file": "studies.webp",

@@ -95,7 +95,12 @@ def feature_payload():
 
     return {
         "banners": {
-            key: {"src": stamped(FEATURE_DIR + b["file"]), "alt": b.get("alt", "")}
+            # piece, when set, is the slug of the drawing this band already
+            # shows, so the row underneath can skip it rather than repeat
+            # it. Only carried when present: most bands are not one of the
+            # section's own pieces and have nothing to declare.
+            key: {"src": stamped(FEATURE_DIR + b["file"]), "alt": b.get("alt", ""),
+                  **({"piece": b["piece"]} if b.get("piece") else {})}
             for key, b in banners.items() if present(b.get("file"))
         },
         "hero": [

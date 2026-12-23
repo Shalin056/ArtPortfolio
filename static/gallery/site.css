@@ -366,7 +366,14 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
   overflow:hidden;line-height:0;
 }
 .band img{
-  width:100%;height:clamp(230px,30vw,420px);
+  width:100%;
+  /* Down from clamp(230px,30vw,420px). At 420 the strip was most of a
+     screen for one drawing that is shown again, sharper and larger, in
+     the row underneath - a lot of scrolling for no new work. The sheets
+     behind these bands are portrait, so a wide strip will always carry
+     some blurred fill either side; the point of the smaller number is
+     that it carries much less of it. */
+  height:clamp(160px,18vw,260px);
   object-fit:contain;display:block;
 }
 /* The blurred fill behind the band. A tall sheet shown whole leaves a

@@ -186,7 +186,20 @@ function renderGallery(){
        stylesheet can stop it stretching across a wide screen. The flat
        grid below holds every match and must not carry it. */
     grid.className = 'gallery gallery-peek';
-    inSection.slice(0, PEEK).forEach(w => grid.appendChild(makeCard(w)));
+
+    /* The band above can be one of this section's own drawings, and the
+       design band is. Showing it again a few hundred pixels below made
+       the row look like it had repeated itself, so the row skips it and
+       takes the next piece instead. Only when there is a spare piece to
+       take: a short section keeps its three rather than losing one. The
+       heading still counts the whole section. */
+    const banner = FEATURES.banners && FEATURES.banners[sec];
+    const shownAbove = banner && banner.piece;
+    const forRow = (shownAbove && inSection.length > PEEK)
+      ? inSection.filter(w => w.slug !== shownAbove)
+      : inSection;
+
+    forRow.slice(0, PEEK).forEach(w => grid.appendChild(makeCard(w)));
     host.appendChild(grid);
 
     /* The heading still says how many there are, so the three are plainly
