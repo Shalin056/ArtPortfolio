@@ -1,9 +1,10 @@
 # Shalin Bhavsar — Portfolio (Django, exported to a static site)
 
 Django builds the page; what gets deployed is a folder of plain files
-on Cloudflare Pages, with no database and no server at request time.
-Visitors can only read: the published site has no form, no write
-endpoint and nothing to log in to.
+on Cloudflare Pages, with no database and no server behind the pages.
+Visitors have nothing to log in to. What they can do is comment on a
+drawing, "ink" it (the like) and turn a comment into English; one small
+worker under `/api/` handles those, and nothing else needs it.
 
 Editing happens in two places. `/studio` is a private editor on the
 live site, gated by a passphrase, that commits its changes back to this
@@ -15,12 +16,11 @@ locally, but it is not part of the deployed site.
 - **`gallery/models.py`** — the `Artwork` model: title, medium,
   portrait flag, date label, image, description, character, universe,
   display order, and a publish toggle so you can hide a piece without
-  deleting it. `character` and `universe` drive the second row of
-  filters, the one that browses by who the drawing is of rather than
-  how it was made; `universe` is `dc`, `marvel`, `image` or
-  `original`, and only the three publishers get a chip. Characters
-  need more than one drawing to get one, so the row does not fill
-  with buttons that lead to a single piece. The media
+  deleting it. `universe` drives the second row of filters, the one
+  that browses by who the drawing is of rather than how it was made. It
+  is `dc`, `marvel`, `image` or `original`, and only the three
+  publishers get a chip. `character` has no chip; it feeds the search
+  box and the related drawings. The media
   are graphite, ink, col-erase, coloured pencil, acrylic, alcohol
   marker, alcohol marker with digital colour, and mixed. The last two
   are kept apart on purpose: "mixed media" would hide which part of a
@@ -57,7 +57,7 @@ locally, but it is not part of the deployed site.
 - **The opened drawing** (the lightbox, in `static/gallery/site.js`) —
   carries the drawing, arrows to the next and previous piece, the
   comment box pointed at whatever is on screen, and a panel of related work. The
-  arrows walk the *filtered* list, so filtering to Batman and pressing
+  arrows walk the *filtered* list, so searching for Batman and pressing
   next gives the next Batman, and they wrap. Opening pushes one history
   entry; stepping replaces it, so one press of back always closes the
   lightbox however far the visitor has walked. The related panel shows
@@ -109,8 +109,8 @@ those three variables and the Google Fonts link in the two templates.
 ### Finding your way around 83 drawings
 
 Three things narrow the gallery and they **combine**: what kind of work
-it is (a section or a medium), who it is of (a universe or a character),
-and the search box. One filter at a time could not answer "Batman, in
+it is (a section or a medium), who it is of (a publisher), and the search
+box, which is how to find one character. One filter at a time could not answer "Batman, in
 ink", which is the question a studio actually asks.
 
 - Each row of buttons holds one of those dimensions and keeps its own
@@ -118,12 +118,18 @@ ink", which is the question a studio actually asks.
 - Every button carries the number of drawings it would leave, counted
   against whatever else is already applied. A button that would leave
   none is dimmed and does nothing, so no click reaches an empty page.
-- The state lives in the address: `?kind=ink&who=char:batman&q=cape`.
+- The state lives in the address: `?kind=ink&who=universe:dc&q=batman`.
   That makes a narrowed gallery shareable and reloadable. It is written
   with `replaceState`, not `pushState`, so typing in the search box does
   not leave one history entry per letter. A value in the address that no
   longer has a button falls back to everything rather than showing a
   blank page.
+- `#work` is added to the address only while something is applied, so a
+  shared filter lands on the drawings. A plain visit opens at the top.
+  It used to be added on every load, and the browser obeyed it by
+  scrolling everybody past the opening. Since old links still carry it,
+  arriving from outside on a bare `/#work` opens at the top as well;
+  "All work" on a drawing's own page still goes to the work.
 - Below 760px the rows stop wrapping and scroll sideways instead. They
   used to wrap to eleven lines — 550px, 68% of a phone screen, before a
   single drawing. They are now 98px. The pill accounts for the row's
@@ -250,8 +256,8 @@ Other things worth knowing:
   deleted comment comes back on a reload for up to a minute, still
   wearing its own Delete button.
 
-Covered by 34 tests in the scratchpad harness, including the ones that
-matter: a stranger cannot edit, one person's key does not work on
+Checked with test scripts that are not kept in this repository,
+including the ones that matter: a stranger cannot edit, one person's key does not work on
 another's comment, the key never reaches a reader, and the stored value
 is a hash of the key rather than the key.
 
@@ -310,10 +316,9 @@ button.
 
 Who is three publishers. The character chips are gone, so a link like
 `?who=char:batman` no longer has a button behind it; such a link now
-cleans itself and shows the whole gallery rather than breaking. Image
-is listed with nothing behind it yet, which costs nothing: a chip that
-would leave the page empty is dimmed and does nothing, so it sits there
-greyed out and will light up by itself the day an Image piece is added.
+cleans itself and shows the whole gallery rather than breaking. A chip
+that would leave the page empty is dimmed and does nothing, and lights
+up by itself once there is a drawing behind it.
 
 ### What a website can and cannot keep
 
@@ -364,6 +369,8 @@ repository by the worker. An entry looks like this:
 
 ```json
 {
+  "id": "0f4d35dfd2381ad659",
+  "owner": "<SHA-256 of the writer's key>",
   "name": "Dana",
   "message": "The axe reads instantly.",
   "date": "17/12/26",
@@ -378,8 +385,10 @@ repository by the worker. An entry looks like this:
 rather than UTC, so a comment left on the evening of the 3rd is not
 filed under the 4th. `at` keeps the exact instant, so the ordering
 survives even if the formatting is changed later. `country` is coarse
-and is kept only so a flood of spam can be recognised — it is stripped
-before anything reaches a visitor, as is `hidden`.
+and is kept only so a flood of spam can be recognised. `id` and `owner`
+are explained under "Who can change a comment", and an edited comment
+also carries `edited`, with its own date and time. The site never sends
+`owner`, `country` or `hidden` to a visitor.
 
 When several people write to the same drawing at once, `changeList` in
 the worker keeps them all. It sends back the version it read along with
@@ -436,10 +445,11 @@ and comments work as before.
 
 ### Ink: the like
 
-The button shows a drop and says "Ink to like". Pressed, the drop falls and bursts into a
-splash, and the splash stays. Taking it back runs the same thing in
-reverse. Both play only on the press; a
-drawing inked earlier opens with its splash already there.
+The button shows a drop and says "Ink to like". Pressed, the drop falls
+and bursts into a splash, the splash stays, and the word becomes
+"Inked". Taking it back runs the same thing in reverse. Both play only
+on the press; a drawing inked earlier opens with its splash already
+there.
 
 A visitor can "ink" a drawing, and press again to take it back. Each is
 one short hash in `comments/ink/<slug>.json`, so the count is the length
@@ -489,7 +499,7 @@ Notes:
   so the site runs without one. Copying `.env.example` just gives you
   somewhere to put a real `SECRET_KEY`. It is gitignored, so a fresh
   clone won't have it.
-- **`load_portfolio`** loads the 48 curated pieces from
+- **`load_portfolio`** loads the 83 curated pieces from
   `seed_images/portfolio/`. It matches on slug and updates in place, so
   running it again is safe and won't duplicate anything. Add `--retire`
   to unpublish anything outside that selection.
@@ -589,9 +599,10 @@ commits the change to this repository, so an edit is a normal commit you
 can read in a diff and revert like anything else, and the live site
 rebuilds itself a couple of minutes later.
 
-Nothing about the public site changes. It is still static files with no
-write path; `/api/save` is the one exception and it writes only to
-`content/*.json` and `seed_images/portfolio/`.
+The public pages stay plain static files. `/api/save` is the studio's
+only way to write, and it reaches only `content/*.json` and
+`seed_images/portfolio/`. Comments and likes go through their own
+endpoints, which reach only `comments/`.
 
 ### It is off until you configure it
 
@@ -786,9 +797,9 @@ Checked November 2026; these change, so confirm before relying on them.
 
 - **Cloudflare Pages:** unlimited bandwidth on static assets, 500
   builds a month, 20,000 files and 25 MiB per file. This site uploads
-  about 70 MB across 460 files, most of it the small copies of each
-  drawing that the grid uses; a visitor who looks at everything
-  downloads around 11 MB of that. Every push to `main` spends one of
+  about 70 MB across 470 files, most of it the smaller copies of each
+  drawing. The grid uses those: all 83 come to 4 MB at the smallest size
+  and 9 MB at the middle one. Every push to `main` spends one of
   the 500 builds, so batch small edits rather than pushing each one.
   Notes left by visitors do not, because `comments/**` is ignored by
   the workflow. Static requests are unlimited only while they do not
@@ -797,7 +808,7 @@ Checked November 2026; these change, so confirm before relying on them.
   month, suspends rather than bills when exceeded. Compute sleeps after
   5 minutes idle.
 - **Cloudinary:** 25 credits a month, where a credit is roughly 1 GB of
-  storage or 1 GB of bandwidth. The whole image set is 12 MB.
+  storage or 1 GB of bandwidth. The original images are 36 MB.
 - **Render free:** 512 MB RAM, 750 instance-hours a month per
   workspace, spins down after 15 minutes idle and takes 30 to 60
   seconds to wake. No persistent disk. Render's docs say not to use
@@ -838,8 +849,9 @@ site calls lives under `/api/`, so one rule covers them; the studio's
 
 The comment ticket was the other per-visit cost. Every reader used to
 fetch one on page load, almost always paying for a comment that was
-never written. It now waits for the first keystroke, so a visitor who
-only looks costs nothing at all.
+never written. It now waits until somebody touches the comment box, or
+presses Edit or Delete. Opening a drawing still makes one small request,
+to read its comments.
 
 Two things are worth knowing if this ever matters:
 
