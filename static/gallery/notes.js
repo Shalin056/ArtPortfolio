@@ -229,8 +229,8 @@
   }
 
   /* The comment turns into English where it stands, and back again on
-     "Show original". Which of the two is showing is always said, since a
-     machine wrote one of them. */
+     "Show original". That button is the only sign of it, by choice; the
+     line beside it speaks up only when something went wrong. */
   function translator(n, body) {
     const box = document.createElement('div');
     box.className = 'note-translate';
@@ -245,13 +245,12 @@
     box.appendChild(btn);
 
     let english = '';
-    let from = '';
     let on = false;
     const show = (want) => {
       on = want;
       body.textContent = on ? english : n.message;
       if (on) body.lang = 'en'; else body.removeAttribute('lang');
-      by.textContent = on ? 'Translated' + (from ? ' from ' + from : '') + ' by machine' : '';
+      by.textContent = '';
       btn.textContent = on ? 'Show original' : 'Translate to English';
       // Starts the fade again each time the words change.
       body.classList.remove('is-turning');
@@ -272,10 +271,8 @@
           body: JSON.stringify({ slug: slugField.value, id: n.id }),
         });
         const got = await res.json().catch(() => ({}));
-        if (res.ok && got.ok) {
-          english = got.english;
-          try { from = new Intl.DisplayNames(['en'], { type: 'language' }).of(got.lang); } catch (e) {}
-        } else if (got.error) error = got.error;
+        if (res.ok && got.ok) english = got.english;
+        else if (got.error) error = got.error;
       } catch (e) { /* the message above says enough */ }
       btn.disabled = false;
       // Edited while this was on its way: the English is for the old words.

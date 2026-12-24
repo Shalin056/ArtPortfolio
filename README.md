@@ -412,8 +412,8 @@ words left in an issue would outlive it.
 ### Reading a comment in English
 
 A comment that is not in English gets a "Translate to English" button.
-The comment turns into English where it stands, says that a machine did
-it, and turns back on "Show original". What is stored never changes.
+The comment turns into English where it stands, and turns back on
+"Show original". What is stored never changes.
 `/api/translate` does it with Cloudflare's
 own model, `@cf/meta/m2m100-1.2b`.
 
