@@ -1411,13 +1411,13 @@ footer{background:var(--paper);padding:64px 0 40px;}
   .ink-btn.is-gathering .ink-drop{fill:none;}
 }
 
-/* ---- a comment in English, on asking ---------------------------------- */
-.note-translate{margin-top:6px;}
-.note-english{font-size:14px;color:var(--text-mute);}
-.note-english:empty,.note-english[hidden]{display:none;}
-.note-english .note-text{
-  margin-top:8px;padding-left:12px;border-left:2px solid var(--ink);color:var(--text);
-}
-.note-english-by{margin:4px 0 0 14px;font-size:12px;}
-.lb-note .note-english{color:var(--text-inv-mute);}
-.lb-note .note-english .note-text{color:rgba(255,255,255,0.86);}
+/* ---- a comment turned into English, and back --------------------------- */
+.note-translate{margin-top:6px;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;}
+/* Out of the way while the comment is being edited. */
+.note-text[hidden] + .note-translate{display:none;}
+.note-translate-by{font-size:12.5px;color:var(--text-mute);}
+.note-translate-by:empty{display:none;}
+.lb-note .note-translate-by{color:var(--text-inv-mute);}
+.note-text.is-turning{animation:note-turn .35s ease;}
+@keyframes note-turn{from{opacity:.15;}to{opacity:1;}}
+@media (prefers-reduced-motion:reduce){.note-text.is-turning{animation:none;}}

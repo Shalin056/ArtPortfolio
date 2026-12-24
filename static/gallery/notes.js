@@ -219,7 +219,7 @@
 
     el.appendChild(head);
     el.appendChild(body);
-    if (n.lang && n.id) el.appendChild(translator(n));
+    if (n.lang && n.id) el.appendChild(translator(n, body));
 
     // The buttons appear only on comments this browser holds the key to.
     if (keyFor(n.id)) {
@@ -228,33 +228,42 @@
     return el;
   }
 
-  /* English beneath the comment, on asking. The comment itself is never
-     replaced: a machine wrote the English, and the reader can see both. */
-  function translator(n) {
+  /* The comment turns into English where it stands, and back again on
+     "Show original". Which of the two is showing is always said, since a
+     machine wrote one of them. */
+  function translator(n, body) {
     const box = document.createElement('div');
     box.className = 'note-translate';
+    const by = document.createElement('span');
+    by.className = 'note-translate-by';
+    by.setAttribute('role', 'status');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'note-tool';
     btn.textContent = 'Translate to English';
-    btn.setAttribute('aria-expanded', 'false');
-    const out = document.createElement('div');
-    out.className = 'note-english';
-    out.setAttribute('role', 'status');
+    box.appendChild(by);
     box.appendChild(btn);
-    box.appendChild(out);
 
-    let ready = false;
-    const show = (on) => {
-      out.hidden = !on;
-      btn.textContent = on ? 'Hide translation' : 'Translate to English';
-      btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    let english = '';
+    let from = '';
+    let on = false;
+    const show = (want) => {
+      on = want;
+      body.textContent = on ? english : n.message;
+      if (on) body.lang = 'en'; else body.removeAttribute('lang');
+      by.textContent = on ? 'Translated' + (from ? ' from ' + from : '') + ' by machine' : '';
+      btn.textContent = on ? 'Show original' : 'Translate to English';
+      // Starts the fade again each time the words change.
+      body.classList.remove('is-turning');
+      void body.offsetWidth;
+      body.classList.add('is-turning');
     };
     btn.addEventListener('click', async () => {
-      if (ready) { show(out.hidden); return; }
+      if (english) { show(!on); return; }
+      const asked = n.message;
       btn.disabled = true;
       btn.textContent = 'Translating...';
-      out.textContent = '';
+      by.textContent = '';
       let error = 'That did not work. Please try again later.';
       try {
         const res = await fetch('/api/translate', {
@@ -262,25 +271,18 @@
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ slug: slugField.value, id: n.id }),
         });
-        const body = await res.json().catch(() => ({}));
-        if (res.ok && body.ok) {
-          const text = document.createElement('p');
-          text.className = 'note-text';
-          text.lang = 'en';
-          text.textContent = body.english;
-          let from = '';
-          try { from = new Intl.DisplayNames(['en'], { type: 'language' }).of(body.lang); } catch (e) {}
-          const by = document.createElement('p');
-          by.className = 'note-english-by';
-          by.textContent = 'Translated' + (from ? ' from ' + from : '') + ' by machine, so it may not be exact.';
-          out.appendChild(text);
-          out.appendChild(by);
-          ready = true;
-        } else if (body.error) error = body.error;
+        const got = await res.json().catch(() => ({}));
+        if (res.ok && got.ok) {
+          english = got.english;
+          try { from = new Intl.DisplayNames(['en'], { type: 'language' }).of(got.lang); } catch (e) {}
+        } else if (got.error) error = got.error;
       } catch (e) { /* the message above says enough */ }
       btn.disabled = false;
-      show(ready);
-      if (!ready) { out.hidden = false; out.textContent = error; }
+      // Edited while this was on its way: the English is for the old words.
+      if (n.message !== asked) return;
+      if (english) { show(true); return; }
+      btn.textContent = 'Translate to English';
+      by.textContent = error;
     });
     return box;
   }
@@ -362,11 +364,12 @@
       if (res.ok) {
         n.message = message;
         body.textContent = message;
+        body.removeAttribute('lang');
         // New words, so any English shown for the old ones is wrong.
         n.lang = (res.note && res.note.lang) || '';
         const old = el.querySelector('.note-translate');
         if (old) old.remove();
-        if (n.lang) body.after(translator(n));
+        if (n.lang) body.after(translator(n, body));
         const when = el.querySelector('.note-when');
         if (when && res.note && res.note.edited && res.note.edited.date &&
             when.textContent.indexOf(' \u00b7 edited ') === -1) {
