@@ -398,6 +398,8 @@ function describeFilters(){
    So a narrowed gallery can be shared, reloaded, and reached again with
    the back button. replaceState rather than pushState: typing in the
    search box should not fill the history with one entry per letter. */
+let arriving = true;   // until the gallery has drawn itself once
+
 function syncUrl(){
   // Not while a drawing is open: the address then belongs to that piece.
   if(lightbox && lightbox.classList.contains('open')) return;
@@ -407,8 +409,15 @@ function syncUrl(){
   if(state.q)              p.set('q',    state.q);
   if(state.sort !== 'curated') p.set('sort', state.sort);
   const qs = p.toString();
+  /* #work only when there is a filter to go with it. It used to be added
+     always, the first time the gallery drew itself included, and the
+     browser then obeyed it: everybody was dropped past the opening, and
+     a link to #about ended up at the work. */
+  const hash = arriving ? location.hash || (qs ? '#work' : '')
+             : qs ? '#work'
+             : location.hash === '#work' ? '' : location.hash;
   try {
-    history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + '#work');
+    history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + hash);
   } catch(e) {}
 }
 
@@ -956,7 +965,23 @@ startHero();
    link opens already narrowed. No animation on this first pass: the
    pills should be in place, not slide in from the corner. */
 readUrl();
+/* Because of that old habit, browsers and shared links still hold plain
+   addresses ending in #work. Coming in from outside on one opens at the
+   top like any first visit. From this site's own pages ("All work" on a
+   drawing) it means what it says, and so it does with a filter. */
+if(location.hash === '#work' && !location.search &&
+   !document.referrer.startsWith(location.origin + '/')){
+  try { history.replaceState(history.state, '', location.pathname); } catch(e) {}
+  const toTop = () => {
+    try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
+    catch(e) { window.scrollTo(0, 0); }
+  };
+  toTop();
+  // The browser may still make its own jump once the page has settled.
+  requestAnimationFrame(toTop);
+}
 applyState(false);
+arriving = false;
 /* A link someone shared can land here already narrowed. Leaving the panel
    shut would show a short gallery with nothing on screen saying why, so
    it starts open when something is already applied. */
