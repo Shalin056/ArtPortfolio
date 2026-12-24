@@ -447,18 +447,22 @@
     if (!inkBtn) return;
     if (slug !== inkSlug) {
       inkSay.textContent = '';
-      inkBtn.classList.remove('is-splashing');
+      inkBtn.classList.remove('is-splashing', 'is-gathering');
     }
     inkSlug = slug;
     const on = !!(slug && inkState().on[slug]);
     // A held count can be a few minutes behind this browser's own ink.
     inkNumber = typeof count === 'number' ? Math.max(count, on ? 1 : 0) : null;
-    // Also covers a press the server refused: the splash goes back to a drop.
-    if (!on) inkBtn.classList.remove('is-splashing');
+    inkBtn.classList.remove(on ? 'is-gathering' : 'is-splashing');
     inkBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     inkWord.textContent = on ? 'Inked' : 'Ink it';
     inkCountEl.textContent = inkNumber ? String(inkNumber) : '';
   }
+
+  // Done being drawn in: back to the plain button, whose hover is instant.
+  if (inkBtn) inkBtn.addEventListener('animationend', (e) => {
+    if (e.animationName === 'ink-rise') inkBtn.classList.remove('is-gathering');
+  });
 
   if (inkBtn) inkBtn.addEventListener('click', async () => {
     const slug = inkSlug;
@@ -468,6 +472,7 @@
     const on = !inkState().on[slug];
     // The splash happens at once; the saving happens behind it.
     inkBtn.classList.toggle('is-splashing', on);
+    inkBtn.classList.toggle('is-gathering', !on);
     setInked(slug, on);
     inkSay.textContent = '';
     showInk(slug, before === null ? null : Math.max(0, before + (on ? 1 : -1)));
@@ -487,6 +492,8 @@
     // They may have stepped to another drawing while this was on its way.
     if (slug !== inkSlug) return;
     showInk(slug, error ? before : count);
+    // A refused like is drawn back in as well, rather than vanishing.
+    if (error && on) inkBtn.classList.add('is-gathering');
     inkSay.textContent = error;
   });
 

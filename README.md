@@ -412,7 +412,8 @@ words left in an issue would outlive it.
 ### Ink: the like
 
 The button shows a drop. Pressed, the drop falls and bursts into a
-splash, and the splash stays. The burst plays only on the press; a
+splash, and the splash stays. Taking it back runs the same thing in
+reverse. Both play only on the press; a
 drawing inked earlier opens with its splash already there.
 
 A visitor can "ink" a drawing, and press again to take it back. Each is

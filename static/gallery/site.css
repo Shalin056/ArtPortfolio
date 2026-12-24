@@ -1352,6 +1352,24 @@ footer{background:var(--paper);padding:64px 0 40px;}
 .ink-btn.is-splashing .ink-drop{fill:currentColor;animation:ink-fall .3s cubic-bezier(.5,0,.9,.6) both;}
 .ink-btn.is-splashing .ink-splat{animation:ink-burst .5s cubic-bezier(.2,1.5,.4,1) .26s both;}
 .ink-btn.is-splashing .ink-specks{animation:ink-fly .55s cubic-bezier(.1,.8,.3,1) .28s both;}
+/* Taken back: the same thing run backwards. The splash is drawn in, comes
+   together as a full drop, lifts, and settles as the empty outline. The
+   colour waits for the drop, so the ink does not turn grey mid-air. */
+.ink-btn.is-gathering,.lightbox .ink-btn.is-gathering{transition:color .3s ease .76s;}
+.ink-btn.is-gathering .ink-specks{animation:ink-fly .42s cubic-bezier(.4,0,.6,1) reverse both;}
+.ink-btn.is-gathering .ink-splat{animation:ink-draw-in .56s linear both;}
+.ink-btn.is-gathering .ink-drop{fill:currentColor;animation:ink-rise .66s ease-in-out .42s both;}
+@keyframes ink-draw-in{
+  0%{opacity:1;transform:scale(1);animation-timing-function:ease-out;}
+  22%{opacity:1;transform:scale(1.08);animation-timing-function:cubic-bezier(.45,0,.75,.7);}
+  100%{opacity:1;transform:scale(0);}
+}
+@keyframes ink-rise{
+  0%{opacity:0;fill-opacity:1;transform:translateY(3px) scale(.3);}
+  15%{opacity:1;fill-opacity:1;transform:translateY(1px) scale(.7);}
+  55%{opacity:1;fill-opacity:1;transform:translateY(-10px) scale(.75);}
+  100%{opacity:1;fill-opacity:0;transform:translateY(0) scale(1);}
+}
 @keyframes ink-fall{
   0%{opacity:1;transform:translateY(-16px) scale(.75);}
   80%{opacity:1;transform:translateY(0) scale(.7);}
@@ -1365,5 +1383,9 @@ footer{background:var(--paper);padding:64px 0 40px;}
 @media (prefers-reduced-motion:reduce){
   .ink-btn.is-splashing .ink-drop,
   .ink-btn.is-splashing .ink-splat,
-  .ink-btn.is-splashing .ink-specks{animation:none;}
+  .ink-btn.is-splashing .ink-specks,
+  .ink-btn.is-gathering .ink-drop,
+  .ink-btn.is-gathering .ink-splat,
+  .ink-btn.is-gathering .ink-specks{animation:none;}
+  .ink-btn.is-gathering .ink-drop{fill:none;}
 }
