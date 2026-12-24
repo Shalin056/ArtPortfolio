@@ -429,8 +429,16 @@ section{padding:clamp(52px,6.5vw,92px) 0;}
   max-width:calc(3 * 360px + 2 * 30px);
   margin-inline:auto;
 }
+/* The same greyish black in both themes, chosen by Shalin. The colours are
+   reset here, on the card, so its title, its details and the space beside
+   a drawing all follow and stay readable in light mode. */
 .card{
-  position:relative;background:var(--surface);padding:12px 12px 0;
+  --surface:rgb(31,36,41);
+  --mount:rgb(31,36,41);
+  --line:#3b434b;
+  --text:#ffffff;
+  --text-mute:#b4bec8;
+  position:relative;background:var(--surface);color:var(--text);padding:12px 12px 0;
   border:1px solid var(--line);cursor:pointer;
   transition:transform .2s ease, box-shadow .2s ease;
 }
