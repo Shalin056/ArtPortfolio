@@ -463,6 +463,55 @@ async function readNotes(env, path) {
   }
 }
 
+/* ---- changing a list that several people may be changing ------------
+   Comments and ink are both a JSON list in one file. The sha GitHub gave
+   with the list goes back with the write, so if somebody else saved in
+   between, GitHub refuses it, and it is done again starting from their
+   list. Reading the list and the sha separately loses that: two comments
+   close together were both told "posted" and only one was kept.
+
+   `change` is given the list and returns the new one, or null when there
+   is nothing to do. It may run several times. A file that cannot be read
+   as a list stops the write rather than being replaced by a fresh one. */
+class Refused extends Error {
+  constructor(message, status) { super(message); this.status = status; }
+}
+
+async function readList(env, path) {
+  const res = await gh(env, `/contents/${encodeURI(path)}?ref=${env.GITHUB_BRANCH}`);
+  if (res.status === 404) return { list: [], sha: null };
+  if (!res.ok) throw new Error(`GitHub read failed for ${path}: ${res.status}`);
+  const body = await res.json();
+  const list = JSON.parse(new TextDecoder().decode(unb64(String(body.content).replace(/\n/g, ""))));
+  if (!Array.isArray(list)) throw new Error(`${path} is not a list`);
+  return { list, sha: body.sha };
+}
+
+const notSaved = (e, otherwise) =>
+  e instanceof Refused ? json({ error: e.message }, e.status) : json({ error: otherwise }, 502);
+
+async function changeList(env, path, message, change) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { list, sha } = await readList(env, path);
+    const next = change(list);
+    if (!next) return list;
+    const res = await gh(env, `/contents/${encodeURI(path)}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        message,
+        content: b64(enc.encode(JSON.stringify(next, null, 2) + "\n")),
+        branch: env.GITHUB_BRANCH, ...(sha ? { sha } : {}),
+      }),
+    });
+    if (res.ok) return next;
+    // 409, or 422 when the file appeared since: somebody else was first.
+    if (res.status !== 409 && res.status !== 422) throw new Error(`GitHub write failed: ${res.status}`);
+    // A random wait, longer each time, so that a crowd spreads itself out.
+    await new Promise((r) => setTimeout(r, 100 + Math.random() * 300 * (attempt + 1)));
+  }
+  throw new Refused("a lot of people are doing that right now, please try again", 503);
+}
+
 /* ---------- ink: the like ----------------------------------------------
    A visitor "inks" a drawing they like. comments/ink/<slug>.json holds one
    short hash per person, so the count is the length of the list, and
@@ -477,18 +526,9 @@ async function readNotes(env, path) {
 const INK_PER_10_MIN = 40;
 const INK_PER_DAY = 120;
 const INK_MAX = 5000;
+const inkPath = (slug) => `comments/ink/${slug}.json`;
 
 const inkCacheKey = (origin, slug) => new Request(new URL(`/api/_ink/${slug}`, origin), { method: "GET" });
-
-async function readInk(env, slug) {
-  const res = await gh(env, `/contents/comments/ink/${slug}.json?ref=${env.GITHUB_BRANCH}`);
-  if (res.status === 404) return { list: [], sha: null };
-  if (!res.ok) throw new Error(`GitHub read failed: ${res.status}`);
-  const body = await res.json();
-  const list = JSON.parse(new TextDecoder().decode(unb64(String(body.content).replace(/\n/g, ""))));
-  if (!Array.isArray(list)) throw new Error("the ink file is not a list");
-  return { list, sha: body.sha };
-}
 
 function holdInk(origin, slug, count) {
   return caches.default.put(inkCacheKey(origin, slug), json(count, 200, { "Cache-Control": "max-age=600" }));
@@ -501,34 +541,19 @@ async function inkCount(env, origin, slug) {
   try {
     const hit = await caches.default.match(inkCacheKey(origin, slug));
     if (hit) return await hit.json();
-    const { list } = await readInk(env, slug);
+    const { list } = await readList(env, inkPath(slug));
     await holdInk(origin, slug, list.length);
     return list.length;
   } catch (e) { return null; }
 }
 
-/* The sha comes from the same read as the list, so if somebody else got in
-   between, GitHub refuses the write and it is done again from their list. */
 async function setInk(env, slug, mark, on) {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const { list, sha } = await readInk(env, slug);
-    if (list.includes(mark) === on) return list.length;
-    if (on && list.length >= INK_MAX) throw new Error("full");
-    const next = on ? [...list, mark] : list.filter((m) => m !== mark);
-    const res = await gh(env, `/contents/comments/ink/${slug}.json`, {
-      method: "PUT",
-      body: JSON.stringify({
-        message: `Ink on ${slug}`,
-        content: b64(enc.encode(JSON.stringify(next, null, 1) + "\n")),
-        branch: env.GITHUB_BRANCH, ...(sha ? { sha } : {}),
-      }),
-    });
-    if (res.ok) return next.length;
-    // 409, or 422 when the file appeared since: somebody else was first.
-    if (res.status !== 409 && res.status !== 422) throw new Error(`GitHub write failed: ${res.status}`);
-    await new Promise((r) => setTimeout(r, 100 + Math.random() * 300));
-  }
-  throw new Error("too busy");
+  const list = await changeList(env, inkPath(slug), `Ink on ${slug}`, (marks) => {
+    if (marks.includes(mark) === on) return null;
+    if (on && marks.length >= INK_MAX) throw new Refused("this drawing has all the ink it can hold", 429);
+    return on ? [...marks, mark] : marks.filter((m) => m !== mark);
+  });
+  return list.length;
 }
 
 /* ---------- routing ----------------------------------------------------- */
@@ -648,14 +673,6 @@ export default {
       // Last, so a comment turned away for its wording does not use one up.
       if (await tooManyWrites(request, env, url.origin)) return json({ error: TOO_MANY }, 429);
 
-      const path = `comments/${slug}.json`;
-      let notes;
-      try { notes = await readNotes(env, path); }
-      catch (e) { return json({ error: "could not read the notes" }, 502); }
-      if (notes.length >= NOTE_MAX_PER_PIECE) {
-        return json({ error: "this drawing has all the notes it can hold" }, 429);
-      }
-
       const now = new Date();
       const { date, time } = stamp(now);
       const key = randomHex(32);
@@ -670,17 +687,15 @@ export default {
         country: request.headers.get("CF-IPCountry") || "",
         hidden: false,              // set true in the file to take one down
       };
-      notes.push(entry);
 
       try {
-        await commitFile(env, {
-          path,
-          base64: b64(enc.encode(JSON.stringify(notes, null, 2) + "\n")),
-          message: `Note on ${slug}`,
+        await changeList(env, `comments/${slug}.json`, `Note on ${slug}`, (notes) => {
+          if (notes.length >= NOTE_MAX_PER_PIECE) {
+            throw new Refused("this drawing has all the notes it can hold", 429);
+          }
+          return [...notes, entry];
         });
-      } catch (e) {
-        return json({ error: "could not save the note" }, 502);
-      }
+      } catch (e) { return notSaved(e, "could not save the note"); }
       await dropNotesCache(url.origin, slug, ctx);
 
       // Hand the stored entry back, so the page can show it at once
@@ -731,42 +746,27 @@ export default {
         if (await tooManyWrites(request, env, url.origin)) return json({ error: TOO_MANY }, 429);
       }
 
-      const path = `comments/${slug}.json`;
-      let notes;
-      try { notes = await readNotes(env, path); }
-      catch (e) { return json({ error: "could not read the notes" }, 502); }
-
-      const i = notes.findIndex((n) => n && n.id === id);
-      let mine = false;
-      if (i >= 0) mine = sameSecret(notes[i].owner || "", await keyHash(key));
-      /* One answer covers "no such comment", "wrong key" and "already
-         taken down". Telling them apart would let anyone map out which
-         ids exist and which have been hidden. A hidden comment stays
-         refused so that editing cannot bring it back. */
-      if (!mine || notes[i].hidden) {
-        return json({ error: "that comment is not yours to change" }, 403);
-      }
-
+      const owner = await keyHash(key);
       let reply = null;
-      if (removing) {
-        notes.splice(i, 1);
-      } else {
-        const now = new Date();
-        const { date, time } = stamp(now);
-        notes[i].message = message;
-        notes[i].edited = { date, time, at: now.toISOString() };
-        reply = publicNotes([notes[i]])[0];
-      }
-
       try {
-        await commitFile(env, {
-          path,
-          base64: b64(enc.encode(JSON.stringify(notes, null, 2) + "\n")),
-          message: `${removing ? "Remove" : "Edit"} note on ${slug}`,
+        await changeList(env, `comments/${slug}.json`, `${removing ? "Remove" : "Edit"} note on ${slug}`, (notes) => {
+          const i = notes.findIndex((n) => n && n.id === id);
+          /* One answer covers "no such comment", "wrong key" and "already
+             taken down". Telling them apart would let anyone map out which
+             ids exist and which have been hidden. A hidden comment stays
+             refused so that editing cannot bring it back. */
+          if (i < 0 || !sameSecret(notes[i].owner || "", owner) || notes[i].hidden) {
+            throw new Refused("that comment is not yours to change", 403);
+          }
+          if (removing) return notes.filter((_, at) => at !== i);
+
+          const now = new Date();
+          const { date, time } = stamp(now);
+          const changed = { ...notes[i], message, edited: { date, time, at: now.toISOString() } };
+          reply = publicNotes([changed])[0];
+          return notes.map((n, at) => (at === i ? changed : n));
         });
-      } catch (e) {
-        return json({ error: "could not save the change" }, 502);
-      }
+      } catch (e) { return notSaved(e, "could not save the change"); }
 
       await dropNotesCache(url.origin, slug, ctx);
       return json({ ok: true, note: reply });
@@ -796,7 +796,7 @@ export default {
 
       let count;
       try { count = await setInk(env, slug, (await keyHash(`ink:${slug}:${key}`)).slice(0, 24), on); }
-      catch (e) { return json({ error: "that did not save, please try again" }, 502); }
+      catch (e) { return notSaved(e, "that did not save, please try again"); }
 
       try { await holdInk(url.origin, slug, count); } catch (e) { /* it catches up in ten minutes */ }
       await dropNotesCache(url.origin, slug, ctx);

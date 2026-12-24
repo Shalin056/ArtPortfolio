@@ -380,6 +380,12 @@ survives even if the formatting is changed later. `country` is coarse
 and is kept only so a flood of spam can be recognised — it is stripped
 before anything reaches a visitor, as is `hidden`.
 
+When several people write to the same drawing at once, `changeList` in
+the worker keeps them all. It sends back the version it read along with
+the change; if somebody else saved in between, GitHub refuses, and it
+starts again from their list. After eight tries it asks the visitor to
+try again rather than claim a comment was posted.
+
 Moderation is editing the file: set `"hidden": true` on an entry to take
 it off the site, or delete the entry outright.
 
@@ -817,6 +823,9 @@ Two things are worth knowing if this ever matters:
 - Comments write through the GitHub API, which allows 5,000 requests an
   hour. Under a flood, comments would start failing while the drawings
   kept serving, which is the right way round.
+  GitHub also limits how fast anything can be written, to roughly 80 a
+  minute and 500 an hour, and each comment or like is one write. That
+  is the real ceiling here, far above what a portfolio needs.
 
 ### A photograph can be stored sideways
 
