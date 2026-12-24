@@ -409,6 +409,29 @@ The issue is public, like the repository, so it holds only the drawing's
 name and a link. A visitor can delete a comment, and a copy of their
 words left in an issue would outlive it.
 
+### Reading a comment in English
+
+A comment that is not in English gets a "Translate to English" button.
+The English appears beneath it and the original always stays, since a
+machine wrote the translation. `/api/translate` does it with Cloudflare's
+own model, `@cf/meta/m2m100-1.2b`.
+
+**It needs one setting.** In the Cloudflare dashboard, open the Pages
+project, then **Settings > Bindings > Add > Workers AI**, and name it
+`AI`. It takes effect on the next deploy. Without it there is no button
+and comments work as before.
+
+- The free plan allows 10,000 neurons a day, roughly 3,000 ordinary
+  comments, and then refuses instead of billing.
+- Only a comment already on the site can be translated, named by its id,
+  so this cannot be used as a free translator for other text.
+- A translation is held for 30 days in the edge cache. One visitor can ask
+  for 20 new ones in ten minutes and 60 in a day.
+- The language is worked out in `languageOf`: by script for most, by
+  common words for those in the Latin alphabet. When it is unsure it
+  offers nothing. Hindi typed in English letters is not recognised, and
+  the model does not know Telugu.
+
 ### Ink: the like
 
 The button shows a drop. Pressed, the drop falls and bursts into a
@@ -534,7 +557,9 @@ what comment spam actually is. So the worker also checks, in
   dot over the i".
 - **At most 300 words**, and 2000 characters as before.
 - **No word longer than 45 characters**, which is past any real word
-  and catches a pasted blob.
+  and catches a pasted blob. Chinese, Japanese, Thai and other scripts
+  written without spaces are not counted, or a whole sentence would be
+  one word.
 - **No character held down** fifteen times or more.
 - **Some letters somewhere**, so a wall of punctuation is refused.
 - Invisible characters are stripped rather than refused: zero-width

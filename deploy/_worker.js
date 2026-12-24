@@ -27,6 +27,7 @@
  *   GITHUB_TOKEN           fine-grained PAT, Contents read+write, this repo
  *   GITHUB_REPO            Shalin056/ArtPortfolio
  *   GITHUB_BRANCH          main
+ *   AI                     Workers AI binding, for translating comments (optional)
  */
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
@@ -227,6 +228,13 @@ function tidy(text) {
 
 const words = (text) => text.split(/\s+/).filter(Boolean);
 
+// Chinese, Japanese, Thai and a few others put no spaces between words,
+// so a whole sentence looked like one impossibly long word and was
+// refused. Their letters and punctuation end a "word" for this check.
+const UNSPACED_RE =
+  /[\s\u3000-\u303F\uFF00-\uFFEF\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{scx=Thai}\p{scx=Laoo}\p{scx=Khmr}\p{scx=Mymr}\p{scx=Tibt}]+/u;
+const hasBlob = (text) => text.split(UNSPACED_RE).some((one) => one.length > NOTE_MAX_WORD_LEN);
+
 // Returns an error to show the writer, or null when the note is fine.
 function noteTrouble(message) {
   if (message.length < 2) return "write something first";
@@ -236,7 +244,7 @@ function noteTrouble(message) {
     return `that note is ${w.length} words; please keep it under ${NOTE_MAX_WORDS}`;
   }
   if (LINK_RE.test(message)) return "please leave links out of a note";
-  if (w.some((one) => one.length > NOTE_MAX_WORD_LEN)) return "that does not look like writing";
+  if (hasBlob(message)) return "that does not look like writing";
   if (/(.)\1{14,}/u.test(message)) return "that does not look like writing";
   if (!/\p{L}/u.test(message)) return "please write something in words";
   return null;
@@ -346,7 +354,7 @@ async function dropNotesCache(origin, slug, ctx) {
 const NOTE_ID_RE  = /^[a-f0-9]{18}$/;
 const NOTE_KEY_RE = /^[a-f0-9]{64}$/;
 
-function publicNotes(notes) {
+function publicNotes(notes, env) {
   return notes
     .filter((n) => n && !n.hidden && typeof n.message === "string")
     .map((n) => ({
@@ -358,6 +366,8 @@ function publicNotes(notes) {
       edited: n.edited && n.edited.date
         ? { date: n.edited.date, time: n.edited.time || "" }
         : null,
+      // Set only when there is something to translate and a translator.
+      lang: (env && env.AI && languageOf(n.message)) || "",
       // owner is never among these fields. Everything a page is shown
       // goes through here, so it cannot leak by being forgotten later.
     }))
@@ -556,6 +566,115 @@ async function setInk(env, slug, mark, on) {
   return list.length;
 }
 
+/* ---------- translating a comment ---------------------------------------
+   The comment stays as it was written; English is shown beneath it when a
+   reader asks. Done by Cloudflare's own translation model, m2m100, through
+   the binding called AI. The free plan allows 10,000 "neurons" a day and
+   then refuses rather than bills, and a comment costs about three.
+
+   Only a comment already on the site can be translated, named by its id.
+   Taking any text at all would make this a free translator for strangers. */
+const TRANSLATE_MODEL = "@cf/meta/m2m100-1.2b";
+const TRANSLATE_PER_10_MIN = 20;
+const TRANSLATE_PER_DAY = 60;
+
+/* The model has to be told which language it is reading. A script of its
+   own settles most of them. Languages the model lacks (Telugu, say) are
+   left out, so no button is offered that could not work. */
+const SCRIPTS = [
+  ["ja", /[\p{sc=Hira}\p{sc=Kana}]/gu], ["zh", /\p{sc=Han}/gu], ["ko", /\p{sc=Hang}/gu],
+  ["hi", /\p{sc=Deva}/gu], ["gu", /\p{sc=Gujr}/gu], ["bn", /\p{sc=Beng}/gu], ["pa", /\p{sc=Guru}/gu],
+  ["ta", /\p{sc=Taml}/gu], ["kn", /\p{sc=Knda}/gu], ["ml", /\p{sc=Mlym}/gu], ["or", /\p{sc=Orya}/gu],
+  ["si", /\p{sc=Sinh}/gu], ["ar", /\p{sc=Arab}/gu], ["he", /\p{sc=Hebr}/gu], ["ru", /\p{sc=Cyrl}/gu],
+  ["el", /\p{sc=Grek}/gu], ["th", /\p{sc=Thai}/gu], ["lo", /\p{sc=Laoo}/gu], ["km", /\p{sc=Khmr}/gu],
+  ["my", /\p{sc=Mymr}/gu], ["ka", /\p{sc=Geor}/gu], ["hy", /\p{sc=Armn}/gu], ["am", /\p{sc=Ethi}/gu],
+];
+// Letters or words that tell apart languages sharing one script.
+const WITHIN = {
+  hi: [["mr", /\u0933|\u0906\u0939\u0947/u], ["ne", /(?:^|\s)\u091B(?=[\s\u0964!.]|$)|\u091B\u0928\u094D/u]],
+  ar: [["ur", /[\u0679\u0688\u0691\u06BA\u06BE\u06C1\u06D2]/u], ["fa", /[\u067E\u0686\u0698\u06AF\u06A9\u06CC]/u]],
+  ru: [["uk", /[\u0456\u0457\u0454\u0491]/iu], ["sr", /[\u0452\u0458\u0459\u045A\u045B\u045F]/iu]],
+};
+/* Languages written in the Latin alphabet are told apart by common words,
+   with some for praising a drawing, since most comments are a few words of
+   that. Words that are also English ("die", "son", "genial") stay out. */
+const LATIN = Object.entries({
+  en: "the and is are this that you your it of to in for with so very really love great nice work amazing awesome beautiful drawing art how what looks look like good best cool wow my was have an on",
+  es: "el los las una qu\u00E9 que muy este esta esto es est\u00E1 con por para pero tu gracias hola incre\u00EDble hermoso hermosa dibujo dibujos bonito precioso trabajo arte encanta gusta mejor felicidades saludos buen bueno",
+  pt: "um uma muito n\u00E3o voc\u00EA \u00E9 est\u00E1 com que seu sua isso este esse obrigado incr\u00EDvel lindo linda desenho desenhos trabalho parab\u00E9ns adorei gostei bom melhor ficou",
+  fr: "le les des une est et tr\u00E8s c'est ce cette que qui avec dans vous votre merci bonjour magnifique superbe dessin dessins incroyable travail j'adore j'aime beau belle",
+  de: "der das und ist sehr nicht ein eine ich du dein deine mit auf danke hallo toll tolle sch\u00F6n sch\u00F6ne wundersch\u00F6n zeichnung zeichnungen arbeit bild wirklich gef\u00E4llt unglaublich",
+  it: "il gli uno che \u00E8 molto sei con questo questa tuo grazie ciao bello bella bellissimo bellissima disegno disegni lavoro complimenti incredibile stupendo mi piace",
+  nl: "het een ik jij je heel erg mooi mooie prachtig tekening geweldig dank bedankt niet deze",
+  pl: "jest bardzo nie si\u0119 na \u015Bwietny \u015Bwietna pi\u0119kny pi\u0119kna rysunek rysunki praca dzi\u0119kuj\u0119 wspania\u0142y \u0142adny",
+  tr: "bir bu \u00E7ok ve i\u00E7in harika g\u00FCzel \u00E7izim \u00E7izimler te\u015Fekk\u00FCrler eline sa\u011Fl\u0131k m\u00FCthi\u015F olmu\u015F",
+  id: "yang ini itu sangat sekali bagus keren gambar gambarnya karya indah terima kasih saya kamu dengan",
+  vi: "l\u00E0 r\u1EA5t \u0111\u1EB9p b\u1EE9c v\u1EBD tranh n\u00E0y c\u1EE7a b\u1EA1n c\u1EA3m \u01A1n tuy\u1EC7t v\u1EDDi qu\u00E1 kh\u00F4ng t\u00F4i m\u1ED9t",
+  sv: "och \u00E4r det mycket jag inte som f\u00F6r en ett fin fint snygg vacker teckning tack otroligt",
+  ro: "\u0219i este foarte desenul desen frumos frumoas\u0103 mul\u021Bumesc minunat pentru",
+  tl: "ang ng mga ito ay sa po salamat ganda maganda galing napakaganda",
+}).map(([code, list]) => [code, new Set(list.split(" "))]);
+
+// The language's code, or "" for English or anything it is not sure of.
+function languageOf(whole) {
+  const text = whole.slice(0, 300);   // plenty to tell, and quick
+  const letters = (text.match(/\p{L}/gu) || []).length;
+  if (!letters) return "";
+  let best = "", most = 0;
+  const other = /[\u0370-\u1DFF\u2E80-\uFFFF]/.test(text);
+  for (const [code, re] of other ? SCRIPTS : []) {
+    const n = (text.match(re) || []).length;
+    // Any kana at all means Japanese, however many Chinese characters.
+    if (code === "ja" && n) { best = "ja"; most = letters; break; }
+    if (n > most) { best = code; most = n; }
+  }
+  // Counts marks as well as letters, so a third is a low bar on purpose:
+  // "Batman" in the middle of a Hindi sentence should not hide the Hindi.
+  if (best && most >= letters / 3) {
+    for (const [code, re] of WITHIN[best] || []) if (re.test(text)) return code;
+    return best;
+  }
+  const said = text.toLowerCase().replace(/\u2019/g, "'").split(/[^\p{L}\p{M}']+/u).filter(Boolean);
+  let top = "", high = 0, tie = false, english = 0;
+  for (const [code, known] of LATIN) {
+    const n = said.filter((w) => known.has(w)).length;
+    if (code === "en") { english = n; continue; }
+    if (n > high) { top = code; high = n; tie = false; }
+    else if (n && n === high) tie = true;
+  }
+  // The \u00F1 and the upside-down marks are Spanish whatever the words are.
+  if (/[\u00F1\u00BF\u00A1]/iu.test(text) && (!high || tie)) return "es";
+  return high > english ? top : "";
+}
+
+/* The model is made for sentences and drops the end of long passages, so it
+   is given one at a time, or a few once there are many: a request may only
+   make so many calls. */
+function inPieces(text) {
+  const parts = text.match(/[^.!?\u0964\u3002\uFF01\uFF1F\u061F\n]+[.!?\u0964\u3002\uFF01\uFF1F\u061F]*\n*|\n+|[^\n]+/gu) || [text];
+  // Many sentences are grouped, so that a long comment is not a call each.
+  const room = parts.length > 20 ? Math.ceil(text.length / 16) : 0;
+  const out = [];
+  for (const part of parts) {
+    const last = out.length - 1;
+    const scrap = last >= 0 && !out[last].endsWith("\n") && part.trim().length < 4;
+    if (last >= 0 && (scrap || out[last].length + part.length <= room)) out[last] += part;
+    else out.push(part);
+  }
+  return out;
+}
+
+async function toEnglish(env, text, lang) {
+  const done = await Promise.all(inPieces(text).map(async (piece) => {
+    const bare = piece.trim();
+    if (!/\p{L}/u.test(bare)) return piece;
+    const res = await env.AI.run(TRANSLATE_MODEL, { text: bare, source_lang: lang, target_lang: "en" });
+    if (!res || typeof res.translated_text !== "string") throw new Error("no translation came back");
+    return res.translated_text.trim() + (/\n/.test(piece) ? "\n" : " ");
+  }));
+  return tidy(done.join(""));
+}
+
 /* ---------- routing ----------------------------------------------------- */
 
 const MAX_BYTES = 6 * 1024 * 1024;
@@ -625,7 +744,7 @@ export default {
       try { notes = await readNotes(env, `comments/${slug}.json`); }
       catch { return json({ notes: [], ink: await counting }); }
 
-      const res = json({ notes: publicNotes(notes), ink: await counting }, 200, {
+      const res = json({ notes: publicNotes(notes, env), ink: await counting }, 200, {
         "Cache-Control": "public, max-age=60",
       });
       // Store the copy after the answer is already on its way out.
@@ -702,7 +821,7 @@ export default {
       // rather than waiting for the read cache to turn over. The key
       // goes with it, this once and never again: it is not stored
       // anywhere a second request could ask for it.
-      return json({ ok: true, note: publicNotes([entry])[0], key });
+      return json({ ok: true, note: publicNotes([entry], env)[0], key });
     }
 
     /* Changing or removing a comment. Both need the key that was handed
@@ -763,13 +882,57 @@ export default {
           const now = new Date();
           const { date, time } = stamp(now);
           const changed = { ...notes[i], message, edited: { date, time, at: now.toISOString() } };
-          reply = publicNotes([changed])[0];
+          reply = publicNotes([changed], env)[0];
           return notes.map((n, at) => (at === i ? changed : n));
         });
       } catch (e) { return notSaved(e, "could not save the change"); }
 
       await dropNotesCache(url.origin, slug, ctx);
       return json({ ok: true, note: reply });
+    }
+
+    if (url.pathname === "/api/translate") {
+      if (request.method !== "POST") return json({ error: "POST only" }, 405);
+      if (!env.AI || !env.STUDIO_COOKIE_SECRET || !env.GITHUB_TOKEN) {
+        return json({ error: "translation is not configured" }, 503);
+      }
+      const { slug, id } = (await request.json().catch(() => null)) || {};
+      if (typeof slug !== "string" || !SLUG_RE.test(slug) || typeof id !== "string" || !NOTE_ID_RE.test(id)) {
+        return json({ error: "unknown comment" }, 400);
+      }
+
+      // The copy already held for readers will do, and saves a GitHub call.
+      let shown;
+      try {
+        if (!(await drawingExists(env, url.origin, slug))) return json({ error: "unknown comment" }, 400);
+        const held = await caches.default.match(new Request(new URL(`/api/notes?slug=${slug}`, url.origin), { method: "GET" }));
+        shown = held ? (await held.json()).notes : publicNotes(await readNotes(env, `comments/${slug}.json`), env);
+      } catch (e) { return json({ error: "could not read that comment, please try again" }, 502); }
+      const note = shown.find((n) => n.id === id);
+      if (!note) return json({ error: "that comment is no longer there" }, 404);
+      const lang = languageOf(note.message);
+      if (!lang) return json({ error: "that comment looks like English already" }, 400);
+
+      // Filed under the words themselves, so an edited comment is translated
+      // afresh and a repeated question costs nothing.
+      const words = hex(await crypto.subtle.digest("SHA-256", enc.encode(`${lang}:${note.message}`)));
+      const key = new Request(new URL(`/api/_english/${words}`, url.origin), { method: "GET" });
+      try {
+        const hit = await caches.default.match(key);
+        if (hit) return json({ ok: true, lang, english: await hit.json() });
+      } catch (e) { /* translate it again */ }
+
+      if (await tooManyWrites(request, env, url.origin, "translate", TRANSLATE_PER_10_MIN, TRANSLATE_PER_DAY)) {
+        return json({ error: "that is a lot of translating, please try again later" }, 429);
+      }
+      let english;
+      try { english = await toEnglish(env, note.message, lang); }
+      catch (e) { english = ""; }
+      if (!english) return json({ error: "translation is not working right now, please try again later" }, 503);
+      try {
+        await caches.default.put(key, json(english, 200, { "Cache-Control": "max-age=2592000" }));
+      } catch (e) { /* next time, then */ }
+      return json({ ok: true, lang, english });
     }
 
     if (url.pathname === "/api/ink") {

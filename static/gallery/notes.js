@@ -81,6 +81,10 @@
     "i"
   );
 
+  // Chinese, Japanese, Thai and others put no spaces between words.
+  const UNSPACED_RE =
+    /[\s\u3000-\u303F\uFF00-\uFFEF\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{scx=Thai}\p{scx=Laoo}\p{scx=Khmr}\p{scx=Mymr}\p{scx=Tibt}]+/u;
+
   const wordsIn = (text) => text.trim().split(/\s+/).filter(Boolean);
 
   function noteTrouble(message) {
@@ -89,7 +93,7 @@
     const w = wordsIn(message);
     if (w.length > MAX_WORDS) return 'That is ' + w.length + ' words; please keep it under ' + MAX_WORDS + '.';
     if (LINK_RE.test(message)) return 'Please leave links out of a note.';
-    if (w.some((one) => one.length > MAX_WORD_LEN)) return 'That does not look like writing.';
+    if (message.split(UNSPACED_RE).some((one) => one.length > MAX_WORD_LEN)) return 'That does not look like writing.';
     if (/(.)\1{14,}/u.test(message)) return 'That does not look like writing.';
     if (!/\p{L}/u.test(message)) return 'Please write something in words.';
     return null;
@@ -215,12 +219,70 @@
 
     el.appendChild(head);
     el.appendChild(body);
+    if (n.lang && n.id) el.appendChild(translator(n));
 
     // The buttons appear only on comments this browser holds the key to.
     if (keyFor(n.id)) {
       el.appendChild(ownerTools(el, n));
     }
     return el;
+  }
+
+  /* English beneath the comment, on asking. The comment itself is never
+     replaced: a machine wrote the English, and the reader can see both. */
+  function translator(n) {
+    const box = document.createElement('div');
+    box.className = 'note-translate';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'note-tool';
+    btn.textContent = 'Translate to English';
+    btn.setAttribute('aria-expanded', 'false');
+    const out = document.createElement('div');
+    out.className = 'note-english';
+    out.setAttribute('role', 'status');
+    box.appendChild(btn);
+    box.appendChild(out);
+
+    let ready = false;
+    const show = (on) => {
+      out.hidden = !on;
+      btn.textContent = on ? 'Hide translation' : 'Translate to English';
+      btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    };
+    btn.addEventListener('click', async () => {
+      if (ready) { show(out.hidden); return; }
+      btn.disabled = true;
+      btn.textContent = 'Translating...';
+      out.textContent = '';
+      let error = 'That did not work. Please try again later.';
+      try {
+        const res = await fetch('/api/translate', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ slug: slugField.value, id: n.id }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body.ok) {
+          const text = document.createElement('p');
+          text.className = 'note-text';
+          text.lang = 'en';
+          text.textContent = body.english;
+          let from = '';
+          try { from = new Intl.DisplayNames(['en'], { type: 'language' }).of(body.lang); } catch (e) {}
+          const by = document.createElement('p');
+          by.className = 'note-english-by';
+          by.textContent = 'Translated' + (from ? ' from ' + from : '') + ' by machine, so it may not be exact.';
+          out.appendChild(text);
+          out.appendChild(by);
+          ready = true;
+        } else if (body.error) error = body.error;
+      } catch (e) { /* the message above says enough */ }
+      btn.disabled = false;
+      show(ready);
+      if (!ready) { out.hidden = false; out.textContent = error; }
+    });
+    return box;
   }
 
   function ownerTools(el, n) {
@@ -300,6 +362,11 @@
       if (res.ok) {
         n.message = message;
         body.textContent = message;
+        // New words, so any English shown for the old ones is wrong.
+        n.lang = (res.note && res.note.lang) || '';
+        const old = el.querySelector('.note-translate');
+        if (old) old.remove();
+        if (n.lang) body.after(translator(n));
         const when = el.querySelector('.note-when');
         if (when && res.note && res.note.edited && res.note.edited.date &&
             when.textContent.indexOf(' \u00b7 edited ') === -1) {
