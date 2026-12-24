@@ -6,7 +6,7 @@
  * reads which drawing it is looking at from a hidden field, which the
  * lightbox rewrites every time the drawing changes.
  *
- * Sending needs a ticket, fetched when the page loads and signed by the
+ * Sending needs a ticket, fetched when somebody starts and signed by the
  * server with the time it was issued. A comment is refused if its ticket
  * is younger than a few seconds or older than two hours, which stops a
  * script posting in a loop without first asking for one and waiting.
@@ -55,7 +55,6 @@
   const slugField = form.querySelector('[name=slug]');
   const messageField = form.querySelector('[name=message]');
   let ticket = null;
-  let ticketFailed = false;
 
   function say(text, kind) {
     status.textContent = text;
@@ -119,16 +118,35 @@
   }
 
   let ticketAt = 0;
+  let asking = null;    // one request at a time, shared by whoever wants it
   function getTicket() {
+    if (asking) return asking;
     ticket = null;
-    return fetch('/api/note-ticket')
+    asking = fetch('/api/note-ticket')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         ticket = (d && d.ticket) || null;
         ticketAt = Date.now();
-        ticketFailed = !ticket;
       })
-      .catch(() => { ticketFailed = true; });
+      .catch(() => {})
+      .then(() => { asking = null; });
+    return asking;
+  }
+
+  /* A ticket the server will take: not younger than three seconds, not
+     older than two hours. Whatever is left of the three seconds is waited
+     out here, for posting, editing and deleting alike. Editing and
+     deleting used to skip the wait, so pressing Delete on a page just
+     opened was refused as "stale", and so was the retry straight after.
+
+     The clock starts when the ticket arrived, a little after the server
+     stamped it, so this waits slightly longer than it strictly must. */
+  async function readyTicket() {
+    if (!ticket || Date.now() - ticketAt > 110 * 60 * 1000) await getTicket();
+    const mine = ticket;
+    const young = 3200 - (Date.now() - ticketAt);
+    if (mine && young > 0) await new Promise((r) => setTimeout(r, young));
+    return mine;
   }
 
   /* Asked for when somebody starts writing, not when the page loads.
@@ -311,6 +329,7 @@
 
   function openEditor(el, n) {
     if (el.querySelector('.note-edit')) return;
+    primeTicket();      // old enough by the time they have finished
     const body = el.querySelector('.note-text');
     const tools = el.querySelector('.note-tools');
     body.hidden = true;
@@ -384,11 +403,14 @@
     if (!window.confirm('Delete your comment? This cannot be undone.')) return;
     btn.disabled = true;
     btn.textContent = 'Deleting...';
+    const before = el.querySelector('.note-tool-say');
+    if (before) before.textContent = '';
     const res = await sendChange('/api/note-delete', { id: n.id });
     if (res.ok) {
       forget(n.id);
+      const shown = el.isConnected;
       el.remove();
-      if (list && !list.querySelector('.note-item')) render([]);
+      if (shown && list && !list.querySelector('.note-item')) render([]);
     } else {
       btn.disabled = false;
       btn.textContent = 'Delete';
@@ -411,11 +433,11 @@
   async function sendChange(endpoint, extra, retried) {
     const key = keyFor(extra.id);
     if (!key) return { ok: false, error: 'That comment is not yours.' };
-    if (!ticket) {
-      await getTicket();
-      if (!ticket) return { ok: false, error: 'Not working right now. Try again later.' };
-    }
-    const payload = Object.assign({ slug: slugField.value, key, ticket }, extra);
+    // Named now: they may step to another drawing during the wait.
+    const slug = extra.slug || slugField.value;
+    const pass = await readyTicket();
+    if (!pass) return { ok: false, error: 'Not working right now. Try again later.' };
+    const payload = Object.assign({}, extra, { slug, key, ticket: pass });
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -429,7 +451,7 @@
       }
       if (!retried && res.status === 400 && /stale/i.test(body.error || '')) {
         await getTicket();
-        return sendChange(endpoint, extra, true);
+        return sendChange(endpoint, Object.assign({}, extra, { slug }), true);
       }
       return { ok: false, error: body.error || 'That did not save.' };
     } catch (e) {
@@ -522,7 +544,7 @@
     inkNumber = typeof count === 'number' ? Math.max(count, on ? 1 : 0) : null;
     inkBtn.classList.remove(on ? 'is-gathering' : 'is-splashing');
     inkBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    inkWord.textContent = on ? 'Inked' : 'Ink it';
+    inkWord.textContent = on ? 'Inked' : 'Ink to like';
     inkCountEl.textContent = inkNumber ? String(inkNumber) : '';
   }
 
@@ -584,31 +606,14 @@
     const message = (data.get('message') || '').toString().trim();
     const trouble = noteTrouble(message);
     if (trouble) { say(trouble, 'bad'); return; }
-    if (!ticket) {
-      // Ask for one now, so that "try again" is true rather than a
-      // sentence that leads nowhere: the ticket is only fetched when
-      // somebody starts writing, and a path that skipped that - a
-      // pasted comment, an odd browser - would otherwise be stuck here
-      // for good.
-      primeTicket();
-      // Two different situations, and telling them apart matters: one is
-      // worth waiting a second for, the other never resolves.
-      say(ticketFailed
-        ? 'Comments are not working right now. Please try again later.'
-        : 'Still loading, try again in a moment.', 'bad');
-      return;
-    }
-
     button.disabled = true;
     say('Sending...');
     try {
-      /* The server refuses a ticket younger than three seconds. Waiting
-         out whatever is left is better than handing back an error for
-         having typed quickly. The clock here starts when the ticket
-         arrived, which is a little after the server stamped it, so this
-         waits slightly longer than it strictly must. */
-      const young = 3200 - (Date.now() - ticketAt);
-      if (young > 0) await new Promise((r) => setTimeout(r, young));
+      const pass = await readyTicket();
+      if (!pass) {
+        say('Comments are not working right now. Please try again later.', 'bad');
+        return;
+      }
       const res = await fetch('/api/note', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -617,16 +622,17 @@
           name: (data.get('name') || '').toString(),
           website: (data.get('website') || '').toString(),  // honeypot
           message,
-          ticket,
+          ticket: pass,
         }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok && body.ok) {
+        // reset() may restore the hidden slug to its markup default, so it is
+        // put back: to the drawing on screen now, not the one commented on.
+        const here = slugField.value;
         form.reset();
         showCount();
-        // reset() restores every field to its markup default, the hidden
-        // slug included, so it has to be put back afterwards.
-        slugField.value = slug;
+        slugField.value = here;
         say('Posted. Thank you.', 'good');
         // The key comes back exactly once. Without it stored here this
         // comment can never be edited again from this browser.
@@ -634,7 +640,7 @@
         /* Put it straight on the page. The read endpoint is cached at the
            edge for a minute, so without this the person who just wrote a
            comment would not see it and would write it again. */
-        if (list && body.note && slug === slugField.value) {
+        if (list && body.note && slug === here) {
           const empty = list.querySelector('.note-empty');
           if (empty) empty.remove();
           list.insertBefore(row(body.note), list.firstChild);

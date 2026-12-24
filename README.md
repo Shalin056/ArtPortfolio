@@ -46,8 +46,9 @@ locally, but it is not part of the deployed site.
   and the editor. The worker handles `/api/*` only; everything else
   falls through to the static files. It also serves the endpoints
   behind the comment box on each drawing. `/api/note-ticket` issues a
-  signed, timestamped ticket when the page loads; `/api/note` accepts a
-  comment only with a ticket between three seconds and two hours old;
+  signed, timestamped ticket when somebody starts; posting, editing and
+  deleting are accepted only with a ticket between three seconds and two
+  hours old, and the page waits out the three seconds itself;
   `/api/notes?slug=` reads them back. The same box appears in two places
   — inside the opened drawing on the gallery, and on each
   `/work/<slug>/` page — and `static/gallery/notes.js` drives both,
@@ -435,7 +436,7 @@ and comments work as before.
 
 ### Ink: the like
 
-The button shows a drop. Pressed, the drop falls and bursts into a
+The button shows a drop and says "Ink to like". Pressed, the drop falls and bursts into a
 splash, and the splash stays. Taking it back runs the same thing in
 reverse. Both play only on the press; a
 drawing inked earlier opens with its splash already there.
