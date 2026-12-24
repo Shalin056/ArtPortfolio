@@ -1322,7 +1322,7 @@ footer{background:var(--paper);padding:64px 0 40px;}
 }
 
 /* ---- ink: the like ---------------------------------------------------
-   A drop that fills from the bottom when pressed. */
+   A drop that falls and bursts into a splash when pressed. */
 .ink-wrap{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .piece-figure .ink-wrap{margin-top:18px;}
 /* On the title's row, at its right: on the left the previous arrow, which
@@ -1341,17 +1341,29 @@ footer{background:var(--paper);padding:64px 0 40px;}
 .ink-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
 .ink-btn[aria-pressed="true"]{color:var(--ink);}
 .lightbox .ink-btn:hover,.lightbox .ink-btn[aria-pressed="true"]{color:var(--ink-soft);}
-.ink-drop path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
-.ink-drop .ink-fill{
-  fill:currentColor;stroke:none;clip-path:inset(100% 0 0 0);
-  transition:clip-path .55s cubic-bezier(.3,.7,.3,1);
+.ink-icon{overflow:visible;}
+.ink-drop{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transform-origin:16px 17px;}
+.ink-splat,.ink-specks{fill:currentColor;opacity:0;transform-origin:16px 17px;}
+.ink-btn[aria-pressed="true"] .ink-drop{opacity:0;}
+.ink-btn[aria-pressed="true"] .ink-splat,
+.ink-btn[aria-pressed="true"] .ink-specks{opacity:1;}
+/* The fall and the burst belong to the press alone. A drawing inked
+   earlier simply shows its splash. */
+.ink-btn.is-splashing .ink-drop{fill:currentColor;animation:ink-fall .3s cubic-bezier(.5,0,.9,.6) both;}
+.ink-btn.is-splashing .ink-splat{animation:ink-burst .5s cubic-bezier(.2,1.5,.4,1) .26s both;}
+.ink-btn.is-splashing .ink-specks{animation:ink-fly .55s cubic-bezier(.1,.8,.3,1) .28s both;}
+@keyframes ink-fall{
+  0%{opacity:1;transform:translateY(-16px) scale(.75);}
+  80%{opacity:1;transform:translateY(0) scale(.7);}
+  100%{opacity:0;transform:translateY(3px) scale(.7);}
 }
-.ink-btn[aria-pressed="true"] .ink-fill{clip-path:inset(0);}
-.ink-drop .ink-shine{stroke:#fff;opacity:0;transition:opacity .25s ease .3s;}
-.ink-btn[aria-pressed="true"] .ink-shine{opacity:.85;}
+@keyframes ink-burst{from{opacity:1;transform:scale(0);}to{opacity:1;transform:scale(1);}}
+@keyframes ink-fly{0%{opacity:0;transform:scale(.2);}8%{opacity:1;}100%{opacity:1;transform:scale(1);}}
 .ink-count:empty,.ink-say:empty{display:none;}
 .ink-say{font-size:13px;color:var(--text-mute);}
 .lightbox .ink-say{color:var(--text-inv-mute);}
 @media (prefers-reduced-motion:reduce){
-  .ink-drop .ink-fill,.ink-drop .ink-shine{transition:none;}
+  .ink-btn.is-splashing .ink-drop,
+  .ink-btn.is-splashing .ink-splat,
+  .ink-btn.is-splashing .ink-specks{animation:none;}
 }

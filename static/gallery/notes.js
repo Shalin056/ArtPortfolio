@@ -445,11 +445,16 @@
 
   function showInk(slug, count) {
     if (!inkBtn) return;
-    if (slug !== inkSlug) inkSay.textContent = '';
+    if (slug !== inkSlug) {
+      inkSay.textContent = '';
+      inkBtn.classList.remove('is-splashing');
+    }
     inkSlug = slug;
     const on = !!(slug && inkState().on[slug]);
     // A held count can be a few minutes behind this browser's own ink.
     inkNumber = typeof count === 'number' ? Math.max(count, on ? 1 : 0) : null;
+    // Also covers a press the server refused: the splash goes back to a drop.
+    if (!on) inkBtn.classList.remove('is-splashing');
     inkBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     inkWord.textContent = on ? 'Inked' : 'Ink it';
     inkCountEl.textContent = inkNumber ? String(inkNumber) : '';
@@ -461,7 +466,8 @@
     inkBusy.add(slug);
     const before = inkNumber;
     const on = !inkState().on[slug];
-    // The drop fills at once; the saving happens behind it.
+    // The splash happens at once; the saving happens behind it.
+    inkBtn.classList.toggle('is-splashing', on);
     setInked(slug, on);
     inkSay.textContent = '';
     showInk(slug, before === null ? null : Math.max(0, before + (on ? 1 : -1)));
